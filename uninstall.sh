@@ -23,6 +23,7 @@ fi
 # Refresh the greeter from the restored settings before removing its snapshot.
 "$PYTHON" -c 'from trp_strata.native_wallpaper import NativeWallpaper; NativeWallpaper().refresh_lock_screen()'
 pkill -f "$HELPER" 2>/dev/null || true
+GSETTINGS_BACKEND=dconf "$PYTHON" -c 'from trp_strata.spotlight_shortcut import remove_shortcut; remove_shortcut()' 2>/dev/null || true
 rm -rf "$CONFIG_DIR"
 rm -f "$HOME/.local/bin/trpstrata" "$HOME/.local/share/applications/$APP.desktop" \
 	"$HOME/.local/share/icons/hicolor/scalable/apps/$APP.svg" "$HOME/.config/autostart/trpstrata-desktop.desktop"

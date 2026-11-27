@@ -8,6 +8,7 @@ Pick a wallpaper and your whole desktop takes its colours.
 - **Colours:** apps, GNOME Terminal and the lock screen are recoloured to match, in light, dark, or auto (light by day, dark at night).
 - **One click back:** *Restore original look* puts every setting back the way it was.
 - **Desktop widgets:** independently controlled clock, calendar, system and notes cards, with drag/resize and live CSS.
+- **Spotlight-style search:** open apps, files and folders from a global shortcut, with fuzzy matching and background indexing.
 - **Terminal control:** inspect and change preferences with `trpstrata config`.
 
 Made for the 42 iMacs (Ubuntu 22.04, GNOME, X11), where the normal desktop picture setting is locked.
@@ -151,6 +152,16 @@ use the sidebar button in the header to open it.
    lock screen, and *Keep screen awake* while you read or watch something.
 
 To undo everything, use *Tools → Restore original look* or the window menu.
+
+### Spotlight-style search
+
+Press **Super + /** to search installed applications, filenames and folders in your home folder.
+The first search builds an index in the background; hidden and generated folders are skipped.
+Use **↑ / ↓** to choose a result, **Enter** to open it, and **Esc** to close the panel.
+Configure the shortcut, enable or disable search, and add indexed folders under **Widgets → Spotlight search**.
+GNOME commonly uses **Super + Space** to switch input sources, so trpStrata defaults to **Super + /**. You can choose another shortcut in trpStrata.
+You can also toggle the panel from a terminal with `trpstrata search`. To add it manually in
+**Settings → Keyboard → Custom Shortcuts**, use command `trpstrata search`, then choose your shortcut.
 
 Wallpaper colours are grouped perceptually in OKLab, so similar shades contribute
 together and tiny colour specks do not dominate the accent. Muted wallpapers retain

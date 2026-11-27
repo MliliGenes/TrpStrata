@@ -60,6 +60,15 @@ class FileSearchTests(unittest.TestCase):
         self.assertEqual(len(index), 1)
         self.assertEqual(scan_files(str(self.root), cancelled=lambda: True), ((), False))
 
+    def test_optional_directory_indexing(self):
+        folder = self.root / "Projects"
+        folder.mkdir()
+        self.file("Projects/report.txt")
+        files, _ = scan_files(str(self.root))
+        with_folders, _ = scan_files(str(self.root), include_directories=True)
+        self.assertNotIn(str(folder), [item[0] for item in files])
+        self.assertIn(str(folder), [item[0] for item in with_folders])
+
     def test_refresh_picks_up_files_and_open_errors_are_visible(self):
         opener = Mock(side_effect=RuntimeError("No default application"))
         model = self.model(opener=opener)

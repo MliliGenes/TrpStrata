@@ -8,8 +8,10 @@ from . import settings, storage
 
 
 def parser():
-    result = argparse.ArgumentParser(prog="trpstrata", description="Wallpaper, desktop colours and CSS-styled widgets.")
+    result = argparse.ArgumentParser(prog="trpstrata", description="Wallpaper, desktop colours and CSS-styled widgets.",
+                                     epilog="Search shortcut: trpstrata search --toggle")
     commands = result.add_subparsers(dest="command")
+    commands.add_parser("search", help="Open Spotlight search").add_argument("--toggle", action="store_true")
     for name, help_text in {
         "open": "Open the window", "desktop": "Run the login helper",
         "next": "Choose another wallpaper", "light": "Use light colours",
@@ -153,7 +155,13 @@ def main(argv=None):
                 print(value if isinstance(value, str) else json.dumps(value))
             elif action in ("set", "reset"):
                 if action == "set":
-                    config = settings.save_config(**{args.key: args.value})
+                    value = args.value
+                    if isinstance(settings.DEFAULT_CONFIG[args.key], list):
+                        try:
+                            value = json.loads(value)
+                        except json.JSONDecodeError:
+                            raise ValueError(f"{args.key} must be supplied as a JSON list") from None
+                    config = settings.save_config(**{args.key: value})
                 else:
                     config = settings.reset_config(args.key)
                 apply_config()
@@ -188,6 +196,9 @@ def main(argv=None):
         if command == "open":
             from . import app
             return app.main()
+        if command == "search":
+            from . import spotlight_app
+            return spotlight_app.main(toggle=True)
         if command == "desktop":
             from . import desktop
             return desktop.main()

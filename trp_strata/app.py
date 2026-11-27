@@ -94,7 +94,7 @@ class Window(Adw.ApplicationWindow):
                          now, library, groups["rotation"])
         self.add_section("appearance", "Appearance", "Match your applications and terminal to your wallpaper.",
                          palette_group, groups["appearance"])
-        self.add_section("widgets", "Widgets", "Arrange your desktop and configure individual widgets.", groups["widgets"])
+        self.add_section("widgets", "Widgets", "Arrange your desktop and configure individual widgets.", *groups["widgets"])
         self.add_section("screen", "Screen", "Manage keep-awake behaviour and your lock screen.", groups["screen"])
         self.add_section("tools", "Tools", "Reapply your theme or restore your original desktop.", self.build_tools())
         self.sidebar = Gtk.StackSidebar(stack=self.pages, vexpand=True)
@@ -303,6 +303,33 @@ class Window(Adw.ApplicationWindow):
         self.widget_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         widgets.add(self.widget_rows)
         self.load_widget_rows()
+
+        spotlight = Adw.PreferencesGroup(title="Spotlight search",
+                                         description="Search installed apps, filenames, and folders from a global shortcut. Hidden folders are skipped.")
+        spotlight.add(self.switch_row("Enable global search", "Press the shortcut to show or hide the search panel",
+                                      "spotlight_enabled", recolour=False))
+        from .spotlight_shortcut import input_shortcut_conflict
+        shortcut_conflict = input_shortcut_conflict(self.config["spotlight_shortcut"])
+        shortcut_row = Adw.ActionRow(title="Keyboard shortcut",
+                                     subtitle=self.spotlight_shortcut_description(shortcut_conflict))
+        self.spotlight_shortcut_row = shortcut_row
+        self.spotlight_shortcut_entry = Gtk.Entry(text=self.config["spotlight_shortcut"],
+                                                 valign=Gtk.Align.CENTER, width_chars=18)
+        self.spotlight_shortcut_entry.set_placeholder_text("<Super>space")
+        save_shortcut = Gtk.Button(label="Save", valign=Gtk.Align.CENTER)
+        save_shortcut.connect("clicked", lambda *_: self.save_spotlight_shortcut())
+        self.spotlight_shortcut_entry.connect("activate", lambda *_: self.save_spotlight_shortcut())
+        shortcut_row.add_suffix(self.spotlight_shortcut_entry)
+        shortcut_row.add_suffix(save_shortcut)
+        spotlight.add(shortcut_row)
+        folders_row = Adw.ActionRow(title="Indexed folders", subtitle="Your home folder is always included")
+        add_folder = Gtk.Button(label="Add folder…", valign=Gtk.Align.CENTER)
+        add_folder.connect("clicked", self.choose_spotlight_folder)
+        folders_row.add_suffix(add_folder)
+        spotlight.add(folders_row)
+        self.spotlight_group = spotlight
+        self.spotlight_folder_rows = []
+        self.render_spotlight_folders()
         self.logtime_entries = {}
         for key, title in (("logtime_username", "Logtime username"), ("logtime_goal", "Logtime goal (hours)")):
             row = Adw.ActionRow(title=title)
@@ -352,7 +379,58 @@ class Window(Adw.ApplicationWindow):
         screen.add(lock_row)
         self.show_awake()
         GLib.timeout_add_seconds(30, self.show_awake)     # count down, and notice when it runs out
-        return {"appearance": look, "widgets": widgets, "rotation": auto, "screen": screen}
+        return {"appearance": look, "widgets": (widgets, spotlight), "rotation": auto, "screen": screen}
+
+    def save_spotlight_shortcut(self):
+        try:
+            self.save(spotlight_shortcut=self.spotlight_shortcut_entry.get_text())
+            from .spotlight_shortcut import input_shortcut_conflict
+            conflict = input_shortcut_conflict(self.config["spotlight_shortcut"])
+            self.spotlight_shortcut_row.set_subtitle(self.spotlight_shortcut_description(conflict))
+            title = ("Shortcut conflicts with GNOME input switching" if conflict else "Search shortcut saved")
+            self.toasts.add_toast(Adw.Toast(title=title))
+        except ValueError as error:
+            self.toasts.add_toast(Adw.Toast(title=str(error)))
+
+    @staticmethod
+    def spotlight_shortcut_description(conflict):
+        if conflict:
+            return f"Also assigned to GNOME input switching ({conflict}); choose another. Use GTK syntax, for example Ctrl+Alt+F."
+        return "Super+Space may be reserved by GNOME for input switching. Use GTK syntax, for example Ctrl+Alt+F."
+
+    def render_spotlight_folders(self):
+        for row in self.spotlight_folder_rows:
+            self.spotlight_group.remove(row)
+        self.spotlight_folder_rows = []
+        for path in self.config["spotlight_folders"]:
+            row = Adw.ActionRow(title=os.path.basename(path) or path, subtitle=path)
+            remove = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER,
+                                tooltip_text="Remove this indexed folder")
+            remove.connect("clicked", lambda _button, folder=path: self.remove_spotlight_folder(folder))
+            row.add_suffix(remove)
+            self.spotlight_group.add(row)
+            self.spotlight_folder_rows.append(row)
+
+    def remove_spotlight_folder(self, folder):
+        self.save(spotlight_folders=[path for path in self.config["spotlight_folders"] if path != folder])
+        self.render_spotlight_folders()
+
+    def choose_spotlight_folder(self, _button):
+        dialog = Gtk.FileChooserNative(title="Add a search folder", transient_for=self,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
+
+        def response(d, result):
+            if result == Gtk.ResponseType.ACCEPT:
+                path = d.get_file().get_path()
+                try:
+                    self.save(spotlight_folders=[*self.config["spotlight_folders"], path])
+                    self.render_spotlight_folders()
+                except ValueError as error:
+                    self.toasts.add_toast(Adw.Toast(title=str(error)))
+            self.dialog = None
+        dialog.connect("response", response)
+        self.dialog = dialog
+        dialog.show()
 
     def lock_now(self):
         if not self.config.get("lock_password"):
@@ -533,10 +611,10 @@ class Window(Adw.ApplicationWindow):
         self.showing_awake = False
         return True
 
-    def switch_row(self, title, subtitle, key):
+    def switch_row(self, title, subtitle, key, recolour=True):
         row = Adw.ActionRow(title=title, subtitle=subtitle)
         switch = Gtk.Switch(active=self.config[key], valign=Gtk.Align.CENTER)
-        switch.connect("notify::active", lambda s, _p: self.save(recolour=True, **{key: s.get_active()}))
+        switch.connect("notify::active", lambda s, _p: self.save(recolour=recolour, **{key: s.get_active()}))
         self.switches[key] = switch
         row.add_suffix(switch)
         row.set_activatable_widget(switch)
@@ -571,6 +649,7 @@ class Window(Adw.ApplicationWindow):
             self.update_rotation()
             self.awake_method_combo.set_selected(0 if self.config["awake_method"] == "mouse" else 1)
             self.lock_password_entry.set_text(self.config["lock_password"])
+            self.spotlight_shortcut_entry.set_text(self.config["spotlight_shortcut"])
             self.mode_row.set_subtitle(f"Auto is light from {self.config['light_from']:02d}:00 "
                                        f"and dark from {self.config['dark_from']:02d}:00")
         finally:
@@ -578,6 +657,7 @@ class Window(Adw.ApplicationWindow):
         if previous["folder"] != self.config["folder"]:
             self.load_library()
         self.load_widget_rows()
+        self.render_spotlight_folders()
         self.show_current()
         return False
 

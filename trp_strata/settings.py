@@ -32,6 +32,10 @@ DEFAULT_CONFIG = {
     "logtime_goal": 180,
     "awake_method": "mouse",  # GNOME inhibitor plus a pointer round trip; "inhibit" disables movement
     "awake_interval": 60,
+    "spotlight_enabled": True,
+    # Ubuntu/GNOME commonly reserves Super+Space for input-source switching.
+    "spotlight_shortcut": "<Super>slash",
+    "spotlight_folders": [],
 }
 
 DESCRIPTIONS = {
@@ -60,6 +64,9 @@ DESCRIPTIONS = {
     "logtime_goal": "Target hours per Logtime period (default 180; configurable)",
     "awake_method": "mouse (inhibitor + pointer round trip) or inhibit (GNOME only)",
     "awake_interval": "Seconds between keep-awake movements (10–300)",
+    "spotlight_enabled": "Enable the Spotlight-style app and file search",
+    "spotlight_shortcut": "GNOME global shortcut for Spotlight search",
+    "spotlight_folders": "Additional folders indexed by Spotlight search",
 }
 
 
@@ -72,6 +79,17 @@ def validate(key, value):
             value = value.lower() in ("true", "on", "1")
         if not isinstance(value, bool):
             raise ValueError(f"{key} must be true or false")
+    elif key == "spotlight_folders":
+        if not isinstance(value, list) or any(not isinstance(path, str) or "\0" in path for path in value):
+            raise ValueError("spotlight_folders must be a list of folder paths")
+        folders = []
+        for path in value:
+            path = os.path.abspath(os.path.expanduser(path))
+            if not os.path.isdir(path):
+                raise ValueError(f"search folder does not exist: {path}")
+            if path not in folders and path != os.path.abspath(os.path.expanduser("~")):
+                folders.append(path)
+        value = folders
     elif key in ("light_from", "dark_from", "clock_top", "awake_interval", "widget_blur_radius", "layout_grid_size", "layout_grid_gap"):
         if isinstance(value, str):
             try:
@@ -111,6 +129,25 @@ def validate(key, value):
                 value = "mouse"
             if value not in ("mouse", "inhibit"):
                 raise ValueError("awake_method must be mouse or inhibit")
+        if key == "spotlight_shortcut":
+            value = value.strip()
+            modifiers, separator, key_name = value.rpartition(">")
+            if separator:
+                modifiers += ">"
+                valid_modifiers = {"<Shift>", "<Control>", "<Ctrl>", "<Alt>", "<Super>",
+                                   "<Meta>", "<Hyper>", "<Mod1>", "<Mod2>", "<Mod3>", "<Mod4>", "<Mod5>"}
+                parsed, remaining = [], modifiers
+                while remaining:
+                    end = remaining.find(">")
+                    if end < 0:
+                        break
+                    parsed.append(remaining[:end + 1])
+                    remaining = remaining[end + 1:]
+                valid = not remaining and all(item in valid_modifiers for item in parsed) and bool(key_name)
+            else:
+                key_name, valid = value, bool(value)
+            if not valid or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", key_name):
+                raise ValueError("spotlight_shortcut must be a GTK accelerator, such as <Super>space or <Ctrl><Alt>F")
         if key == "folder":
             value = os.path.abspath(os.path.expanduser(value))
             if not os.path.isdir(value):

@@ -40,7 +40,7 @@ def fuzzy_score(query, name):
     return 0
 
 
-def scan_files(root, cancelled=lambda: False, limit=50000):
+def scan_files(root, cancelled=lambda: False, limit=50000, include_directories=False):
     """Do not follow directory symlinks or descend into hidden/generated trees."""
     entries, pending, seen = [], [root], 0
     while pending:
@@ -51,14 +51,19 @@ def scan_files(root, cancelled=lambda: False, limit=50000):
                     if cancelled():
                         return (), False
                     seen += 1
-                    if seen > limit * 4:
+                    if seen > max(limit * 4, 1000):
                         return tuple(entries), True
                     if child.name.startswith("."):
                         continue
                     try:
                         if child.is_dir(follow_symlinks=False):
                             if child.name not in SKIP_DIRS:
+                                if include_directories:
+                                    relative = os.path.relpath(child.path, root)
+                                    entries.append((child.path, normalize(child.name), normalize(relative)))
                                 pending.append(child.path)
+                                if len(entries) >= limit:
+                                    return tuple(entries), True
                         elif child.is_file(follow_symlinks=False):
                             relative = os.path.relpath(child.path, root)
                             entries.append((child.path, normalize(child.name), normalize(relative)))
@@ -88,7 +93,7 @@ def search_files(index, query, cancelled=lambda: False, limit=6):
 
 def open_file(path):
     from gi.repository import Gio, Gdk, Gtk
-    if not os.path.isfile(path):
+    if not os.path.exists(path):
         raise FileNotFoundError("File no longer exists. Refresh the search index.")
     display = Gdk.Display.get_default()
     context = display.get_app_launch_context() if display else Gio.AppLaunchContext()
@@ -99,6 +104,8 @@ def open_file(path):
 
 
 def file_icon(path):
+    if os.path.isdir(path):
+        return "folder-symbolic"
     from gi.repository import Gio
     content_type, _uncertain = Gio.content_type_guess(path, None)
     return Gio.content_type_get_icon(content_type or "application/octet-stream").to_string() or "text-x-generic"

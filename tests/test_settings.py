@@ -31,6 +31,17 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(settings.load_config()["light_from"], 22)
         self.assertEqual(result["folder"], self.temp.name)
 
+    def test_spotlight_settings_validate_shortcuts_and_indexed_folders(self):
+        result = settings.save_config(spotlight_shortcut="<Ctrl><Alt>F",
+                                      spotlight_folders=[self.temp.name, self.temp.name])
+        self.assertEqual(result["spotlight_shortcut"], "<Ctrl><Alt>F")
+        self.assertEqual(result["spotlight_folders"], [self.temp.name])
+        for shortcut in ("", "<Super>", "not a shortcut", "<Unknown>space"):
+            with self.subTest(shortcut=shortcut), self.assertRaises(ValueError):
+                settings.save_config(spotlight_shortcut=shortcut)
+        with self.assertRaises(ValueError):
+            settings.save_config(spotlight_folders=[str(Path(self.temp.name) / "missing")])
+
     def test_invalid_changes_never_replace_saved_preferences(self):
         settings.save_config(mode="dark")
         before = Path(self.file).read_text()
@@ -94,6 +105,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_cli("config", "get", "glass").strip(), "true")
         self.run_cli("config", "set", "clock_format", "%H:%M:%S")
         self.assertEqual(self.run_cli("config", "get", "clock_format").strip(), "%H:%M:%S")
+        self.run_cli("config", "set", "spotlight_folders", json.dumps([self.temp.name]))
+        self.assertEqual(json.loads(self.run_cli("config", "get", "spotlight_folders")), [self.temp.name])
         self.run_cli("clock", "off")
         self.run_cli("clock", "toggle")
         self.assertEqual(self.run_cli("config", "get", "clock").strip(), "true")

@@ -30,7 +30,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
-from . import core  # noqa: E402
+from . import core, spotlight_shortcut  # noqa: E402
 from .awake import MouseMotion  # noqa: E402
 from .widget_runtime import DesktopWidgets  # noqa: E402
 
@@ -185,6 +185,7 @@ class Desktop:
         os.makedirs(core.CONFIG_DIR, exist_ok=True)
         self.monitor = Gio.File.new_for_path(core.CONFIG_DIR).monitor_directory(Gio.FileMonitorFlags.NONE, None)
         self.monitor.connect("changed", self.on_change)
+        self.sync_spotlight_shortcut()
         self.awake_monitor = Gio.File.new_for_path(core.AWAKE).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self.awake_monitor.connect("changed", lambda *_: GLib.timeout_add(200, self.sync_awake))
         GLib.idle_add(self.sync_awake)
@@ -229,10 +230,21 @@ class Desktop:
     def sync(self):
         self.pending = 0
         self.widgets.reload()
+        self.sync_spotlight_shortcut()
         self.sync_awake()
         self.refresh()
         self.tick()
         return False
+
+    def sync_spotlight_shortcut(self):
+        config = core.load_config()
+        try:
+            status = spotlight_shortcut.sync_shortcut(config["spotlight_enabled"], config["spotlight_shortcut"])
+        except Exception as error:
+            logging.getLogger(__name__).warning("Cannot configure Spotlight shortcut: %s", error)
+            return
+        if status != "Spotlight shortcut registered" and status != "Spotlight shortcut removed":
+            logging.getLogger(__name__).warning("%s", status)
 
     # --- keep screen awake -----------------------------------------------------------------
 
