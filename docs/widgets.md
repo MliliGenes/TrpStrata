@@ -7,14 +7,28 @@ directory. See [Widget engine](widget-engine.md) for copying packages, exporting
 grid layouts, structured styles, state bindings, and event handlers. Existing
 custom Python components and GTK CSS remain supported.
 
-For CSS-free styling, use predefined classes such as `p-4 gap-3 rounded-xl text-accent`
-in a view or layout entry's `class_name`. See the [utility class guide](widget-utilities.md).
+Built-in views ship with four visual styles: **Nook** (pixel), **Nothing OS-inspired**
+(monochrome modules), **Google Material** (tonal and rounded), and **Apple**
+(HIG-inspired). Choose one in **Widgets → Widget style**. The selection applies
+to all desktop widgets and updates live; Nook remains the default. Nothing OS-inspired uses
+its monochrome light/dark palettes and red signal accent. Google and Apple styles
+keep trpStrata's wallpaper-derived colors. Custom views can still use predefined
+layout and style classes in the [utility class guide](widget-utilities.md).
+
+The same preference is available in the TUI and CLI:
+
+```sh
+trpstrata config set widget_style nothing  # nook, nothing, google, or apple
+```
 
 The desktop is one transparent GTK layout. Its cards share a stylesheet, but each has
 its own component, position, width, height, text scale, props and on/off switch. The built-in cards are
 **Clock**, **Calendar**, **System stats** (actual CPU, memory and disk usage), **Notes**,
 **Logtime**, **Cleaner**, **Now playing**, **Launcher**, **File search**, **Quick links**,
 **Volume** and **Brightness**.
+
+The Launcher remains a horizontal icon dock: app names stay available to accessibility
+and tooltips, while search and page controls share the dock row.
 
 ## Arrange cards on the desktop
 
@@ -31,8 +45,8 @@ trpstrata layout edit
 - Positions and sizes are saved when you release the card. Scale ranges from 0.5 to 2.5.
 
 **Snap to grid** is enabled by default, with 32-pixel cells and 8-pixel gaps. Cards can
-span several cells; adjacent spans leave the configured gap. Dotted guides appear only
-in arrange mode. Resizing the box keeps text size unchanged. Text that supports wrapping
+span several cells; adjacent spans leave the configured gap. Snapping remains active
+without drawing a desktop grid. Resizing the box keeps text size unchanged. Text that supports wrapping
 reflows to the chosen width; the card stops shrinking at its content minimum so controls
 stay visible. When narrowing adds text lines, the minimum height may increase. Positions stay within the work area
 when the card fits; oversized content is kept at the nearest visible edge.
@@ -239,94 +253,63 @@ this entry to its `widgets` array, preserving the other entries:
 
 Optional props `{"username": "another-login", "goal": 196}` override global preferences
 for that one instance. Give multiple instances unique IDs. To change its look, copy the
-widget and edit its utility classes in `view.json`. Ring size uses `min-w-em-14` and
-`min-h-em-14`; colour uses `text-accent red:text-on-accent/76`, so palette colours and
-scaling work together. Optional CSS overrides can target the stable `#widget-logtime`
-card ID and the view's utility classes. Old `.logtime-*` hooks remain only for legacy views.
+widget and edit its Nook classes in `view.json`. Logtime progress is a 16-block meter;
+the same segmented treatment is used for System metrics. Optional CSS overrides can
+target the stable `#widget-logtime` card ID and its Nook classes.
 
-## CSS styling and scaling
+## Nook styling and scaling
 
-The default style is shadcn-inspired glass: restrained translucent surfaces, neutral
-hairline borders, compact rounded controls, quiet shadows and clear focus rings.
-Accent colour is reserved for primary actions, selected dates and progress. Text remains fully opaque.
-A softened, cached copy of the wallpaper is drawn behind each card with the same
-rounded shape as its CSS.
-The sampled area follows the card while dragging, so the frosted backdrop stays aligned
-with the wallpaper.
+Built-ins use the supplied Nook geometry: opaque surfaces, 2px square borders, hard
+4px shadows, and 4/8px spacing steps. Surface, text, border, shadow and accent colours
+follow the active wallpaper palette in either light or dark mode; the extracted accent
+is reserved for the current date, focus, primary actions and block-based System/Logtime
+progress. Pixelify Sans is restricted to short headings and numbers; JetBrains Mono is
+used for body copy, paths and status text. The cards never blur the wallpaper, and
+arrange mode does not draw a grid overlay.
 
-In the GUI’s **Desktop widgets** group, enable **Frosted widget glass**, then adjust
-**Glass blur strength** from 0 to 64. Changes save automatically and update the desktop.
-Turning the effect off disables the slider but remembers its value. The TUI offers
-**Glass blur radius**, or use:
-
-```sh
-trpstrata config set widget_blur true
-trpstrata config set widget_blur_radius 24
-trpstrata config set widget_blur false
-```
-
-The strength ranges from 0 to 64 and sets the Gaussian standard deviation in wallpaper
-pixels; 0 disables blur. This is a wallpaper-backed effect, not
-compositor blur of arbitrary windows: video wallpapers use their cached poster frame.
-When a wallpaper cannot be read, cards fall back to translucent, palette-tinted surfaces.
-A normalized Gaussian filter smooths the image horizontally and vertically, with padded
-edges to prevent dark borders. The working image is capped at 640 pixels on its longest
-side and uses finer sampling at lower strengths. The result is cached and refreshed only when its source,
-screen dimensions or blur settings change. No GNOME extension or extra pip dependency
-is needed.
-
-Set `class_name: "no-blur"` on an individual layout entry to omit its wallpaper backdrop.
-Surface transparency and shadows remain editable in `widgets.css`:
-
-```css
-#ws-desktop-widgets.glass-ready .desktop-widget {
-  background-color: alpha(@ws_sheet, 0.38);
-  border-color: alpha(@ws_accent, 0.28);
-  box-shadow: 0 0.6em 1.8em alpha(@ws_shadow, 0.28);
-}
-```
-
-Appearance is CSS. GTK CSS does not support web layout properties such as `position`,
-`top`, `left`, Flexbox or Grid; placement is handled by the layout file and arrange mode.
-The shipped card design uses `em` units so font sizes, padding and rounded corners grow
-together when scaled. Use relative units in your custom styles for the same behavior.
-Fixed `px` values remain fixed when the card's base font changes.
+Appearance is defined in `trp_strata/styles/widgets.css`; package layouts live in
+`trp_strata/widget_packages/*/view.json`. GTK CSS does not support browser positioning
+or web grid layout; placement and snapping are handled by the layout engine. Card scale
+still scales the text and its `em`-based spacing. Nook aliases map to the current
+wallpaper tokens (`@nook_background` → `@ws_paper`, `@nook_card` → `@ws_sheet`,
+`@nook_primary` → `@ws_accent`, and so on) and are available to personal
+`widgets.css` overrides. Pixelify Sans and JetBrains Mono are registered only in the
+desktop helper process; no system font install or network access is needed.
 
 Each card has a stable CSS ID, `#widget-<id>`, and the shared `.desktop-widget` class:
 
 ```css
 /* All cards */
 #ws-desktop-widgets .desktop-widget {
-  border-radius: 0.85em;
-  background-color: alpha(@ws_sheet, 0.80);
-  color: @ws_ink;
-  padding: 1.2em;
+  border: 2px solid @nook_border;
+  background: @nook_card;
+  color: @nook_foreground;
+  padding: 16px;
 }
 
 /* Only the clock instance whose id is "clock" */
-#widget-clock .text-em-6 {
-  font-family: monospace;
-  font-size: 3.8em;
-  color: @ws_accent;
+#widget-clock .clock-time {
+  font-family: "Pixelify Sans", sans-serif;
+  font-size: 48px;
 }
 
 /* A class supplied by a layout entry */
 #ws-desktop-widgets .personal-note {
-  background-color: alpha(@ws_paper, 0.95);
+  border-color: @nook_primary;
 }
 ```
 
-Built-in buttons compose utilities such as `bg-accent text-on-accent`,
-`hover:bg-accent-soft`, and `red:disabled:text-on-accent/55`. They no longer depend on
-widget-specific classes or `button-*` presets. The older preset selectors remain
-compatible with personal/legacy views. See the [class reference](widget-utilities.md)
-for supported state, palette-opacity and GTK-subnode utilities.
+Built-ins use `nook-*` component classes and semantic `nook-primary` actions. The
+utility catalogue remains available for custom/legacy packages; built-in views do not
+use its rounded or soft-shadow utilities. See the [class reference](widget-utilities.md)
+for layout utilities and GTK state selectors.
 
-`@ws_paper`, `@ws_sheet`, `@ws_ink`, `@ws_muted`, `@ws_accent`, `@ws_accent_text`, `@ws_shadow` and `@ws_on_accent` follow the
-wallpaper palette. Semantic aliases such as `@color_background`, `@color_surface`, `@color_text`,
-`@color_accent` and the complete ANSI colour set are documented in
-[`docs/colors.md`](colors.md). Do not edit generated `theme.css`. For the control panel, edit `app.css`.
-The TUI can open the layout and styles in `VISUAL`/`EDITOR`, falling back to `nano`.
+Wallpaper palette tokens such as `@ws_paper`, `@ws_sheet`, `@ws_ink`, `@ws_muted`,
+`@ws_accent` and `@ws_shadow` remain available for custom components. Semantic aliases
+such as `@color_background`, `@color_surface`, `@color_text`, `@color_accent` and the
+complete ANSI colour set are documented in [`docs/colors.md`](colors.md). Do not edit
+generated `theme.css`. For the control panel, edit `app.css`. The TUI can open the
+layout and styles in `VISUAL`/`EDITOR`, falling back to `nano`.
 
 ## Add your own card
 

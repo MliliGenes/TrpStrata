@@ -18,6 +18,8 @@ class Controller(PollingController):
         ctx.set_state(login=username.upper() if username else "LOGTIME", fraction=fraction,
                       percent=f"{fraction:.0%}" if hours is not None else "—", hours=f"{hours:g}" if hours is not None else "—",
                       month=data["start"].strftime("%B %Y"), period=f'{data["start"]:%b %d, %Y} – {data["end"]:%b %d, %Y}',
+                      segments=[{"id": index, "filled": hours is not None and index < round(fraction * 16)}
+                                for index in range(16)],
                       refresh_label="Updating…" if data["loading"] else "Refresh",
                       can_refresh=bool(username) and not data["loading"], status=status)
 

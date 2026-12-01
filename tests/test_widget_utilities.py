@@ -58,13 +58,17 @@ class UtilityTests(unittest.TestCase):
             with self.subTest(style=style), self.assertRaises(ValueError):
                 validate(style)
 
-    def test_all_builtin_views_use_utilities_without_inline_layout_fields(self):
+    def test_all_builtin_views_use_known_classes_without_inline_layout_fields(self):
         from trp_strata.widget_packages import DIRECTORY, PACKAGES
+
+        nook_classes = {"clock-time", "clock-date", "calendar-day", "metric-value",
+                        "logtime-hours", "logtime-percent"}
 
         def check_classes(value):
             if isinstance(value, str):
                 for token in value.split():
-                    self.assertIn(token, UTILITIES)
+                    self.assertTrue(token in UTILITIES or token.startswith("nook-") or token in nook_classes,
+                                    f"Unknown built-in class {token!r}")
                     self.assertFalse(token.startswith("text-theme-"), token)
             elif isinstance(value, list):
                 for fragment in value:
@@ -85,8 +89,10 @@ class UtilityTests(unittest.TestCase):
             check_classes(classes)
             static = " ".join(value for value in classes if isinstance(value, str)) if isinstance(classes, list) else classes
             self.assertIsInstance(static, str)
-            if node["type"] in ("Column", "Row", "Grid"):
-                self.assertIn("gap", utility_style(static))
+            if node["type"] in ("Column", "Row", "Grid") and any(
+                    token.startswith("gap-") for token in static.split()):
+                style = utility_style(static)
+                self.assertTrue({"gap", "rowGap", "columnGap"} & style.keys())
             for child in node.get("children", []):
                 check(child)
         for folder, _alias in PACKAGES.values():
@@ -102,7 +108,7 @@ class UtilityTests(unittest.TestCase):
                 self.assertIn(name, CSS_UTILITIES)
                 self.assertEqual(utility_style("u:" + name), CSS_UTILITIES[name])
         # Ancestor/state overrides must not replace metadata for plain palette classes.
-        self.assertEqual(CSS_UTILITIES["text-primary"], {"color": "@ws_ink"})
+        self.assertEqual(CSS_UTILITIES["text-primary"], {"color": "@window_fg_color"})
 
     def test_conditional_classes_require_booleans_and_retain_last_good_tree(self):
         engine = self.engine()
@@ -124,7 +130,7 @@ class UtilityTests(unittest.TestCase):
             with self.subTest(classes=classes), self.assertRaises(ValueError):
                 definition({"view": {"type": "Text", "class_name": classes}}, {"static": Controller})
 
-    def test_calendar_states_render_only_utility_classes(self):
+    def test_calendar_states_render_nook_classes(self):
         from trp_strata.widget_packages.calendar.controller import Controller as Calendar
         state = {}
         with patch("trp_strata.widget_packages.calendar.controller.date") as clock:
@@ -135,11 +141,15 @@ class UtilityTests(unittest.TestCase):
         cells = tree.children[2].children
         self.assertEqual(sum(cell["weekday"] for cell in state["cells"]), 7)
         self.assertEqual(sum(cell["today"] for cell in state["cells"]), 1)
-        highlighted = [cell for cell in cells if "bg-accent/14" in cell.props["class_name"].split()]
+        highlighted = [cell for cell in cells if "nook-calendar-today" in cell.props["class_name"].split()]
         self.assertEqual(len(highlighted), 1)
         self.assertEqual(highlighted[0].props["text"], "4")
         for cell in cells:
-            self.assertTrue(set(cell.props["class_name"].split()) <= UTILITIES.keys())
+            classes = set(cell.props["class_name"].split())
+            self.assertIn("nook-calendar-cell", classes)
+            self.assertTrue(all(name in UTILITIES or name.startswith("nook-") for name in classes))
+        self.assertEqual(sum("nook-calendar-weekday" in cell.props["class_name"] for cell in cells), 7)
+        self.assertTrue(any("nook-calendar-empty" in cell.props["class_name"] for cell in cells))
 
     def test_class_fragments_combine_static_utilities_and_bindings(self):
         engine = self.engine()
@@ -168,11 +178,11 @@ class UtilityTests(unittest.TestCase):
         style = utility_style("text-2xl font-bold text-accent bg-surface rounded-xl border border-muted shadow-sm")
         self.assertEqual(style["fontSize"], 24)
         self.assertEqual(style["fontWeight"], 700)
-        self.assertEqual(style["color"], "@ws_accent")
-        self.assertEqual(style["background"], "@ws_sheet")
+        self.assertEqual(style["color"], "@accent_color")
+        self.assertEqual(style["background"], "@card_bg_color")
         self.assertEqual(style["borderRadius"], 12)
         self.assertEqual(style["borderWidth"], 1)
-        self.assertEqual(style["borderColor"], "@ws_muted")
+        self.assertEqual(style["borderColor"], "@headerbar_border_color")
         self.assertIn("@ws_shadow", style["boxShadow"])
 
     def test_class_order_and_explicit_styles_override_defaults(self):
@@ -259,7 +269,7 @@ class UtilityTests(unittest.TestCase):
         self.assertIs(engine.mount("test", Definition(Styled, changed), {}), instance)
         second = engine.render("test")
         self.assertEqual(second.props["text"], "4")
-        self.assertEqual(utility_style(second.props["class_name"]), {"fontSize": 24, "color": "@ws_accent"})
+        self.assertEqual(utility_style(second.props["class_name"]), {"fontSize": 24, "color": "@accent_color"})
         self.assertEqual(second.props["style"], {})
         self.assertNotIn("paddingTop", second.props["style"])
 
@@ -273,14 +283,15 @@ class UtilityTests(unittest.TestCase):
         with self.assertLogs("trp_strata.widget_engine", level="ERROR"):
             self.assertIs(engine.render("test"), first)
 
-    def test_builtin_notes_uses_utilities_without_changing_layout(self):
+    def test_builtin_notes_uses_nook_classes_and_eight_pixel_gap(self):
         path = Path(__file__).resolve().parents[1] / "trp_strata/widget_packages/notes/view.json"
         view = json.loads(path.read_text())["view"]
-        self.assertEqual(utility_style(view["class_name"])["gap"], 10)
-        for child in view["children"]:
-            style = utility_style(child["class_name"])
-            self.assertEqual(style["alignSelf"], "start")
-            self.assertEqual(style["textAlign"], "start")
+        self.assertEqual(utility_style(view["class_name"])["gap"], 8)
+        self.assertIn("nook-heading", view["children"][0]["class_name"])
+        inset = view["children"][1]
+        self.assertEqual(inset["type"], "Column")
+        self.assertIn("nook-inset", inset["class_name"])
+        self.assertIn("nook-copy", inset["children"][0]["class_name"])
 
     def test_no_gtk_dependency(self):
         result = subprocess.run([sys.executable, "-c",

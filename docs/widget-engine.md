@@ -6,7 +6,7 @@ Their source packages live in `trp_strata/widget_packages/<name>/`, with an actu
 `view.json` and `controller.py` for each widget. Shared lifecycle helpers and backend
 models remain reusable Python modules.
 The desktop host still owns the transparent window, positioning, dragging, sizing,
-wallpaper glass, and input regions. GTK 3 remains the widget renderer.
+and input regions. Built-in cards use the selected widget style; GTK 3 remains the widget renderer.
 
 ```text
 layout.json                  widget JSON / Python controller

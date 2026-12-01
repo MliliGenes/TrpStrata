@@ -49,7 +49,8 @@ def main():
                 assert window.pages.get_visible_child_name() == "wallpaper"
                 for widget, section in ((window.hero, "wallpaper"), (window.rotation_combo, "wallpaper"),
                                         (window.palettes, "appearance"), (window.mode_row, "appearance"),
-                                        (window.widget_rows, "widgets"), (window.awake_row, "screen")):
+                                        (window.widget_rows, "widgets"), (window.widget_style_combo, "widgets"),
+                                        (window.awake_row, "screen")):
                     assert widget.is_ancestor(window.section_pages[section])
                 with patch.object(app.core, "save_config", wraps=app.core.save_config) as save:
                     for name in window.section_pages:
@@ -58,6 +59,10 @@ def main():
                     save.assert_not_called()
                 window.pages.set_visible_child_name("widgets")
                 adjustment = window.section_pages["widgets"].get_vadjustment()
+                window.widget_style_combo.set_selected(1)
+                wait(lambda: settings.load_config()["widget_style"] == "nothing")
+                window.widget_style_combo.set_selected(0)
+                wait(lambda: settings.load_config()["widget_style"] == "nook")
                 wait(lambda: adjustment.get_upper() > adjustment.get_page_size() + 50)
                 adjustment.set_value(40)
                 window.logtime_entries["logtime_username"].set_text("unsaved-draft")
@@ -75,14 +80,6 @@ def main():
                 window.navigation.set_fold_policy(Adw.FlapFoldPolicy.AUTO)
                 window.pages.set_visible_child_name("widgets")
                 assert set(window.widget_toggles) == {"clock", "calendar", "system", "cleaner", "notes", "logtime", "now-playing", "launcher", "file-search", "quick-links", "volume", "brightness"}
-                for preset in window.font_keys:
-                    window.font_combo.set_selected(window.font_keys.index(preset))
-                    wait(lambda: settings.load_config()["widget_font"] == preset)
-                app.core.save_config(widget_font="mono")
-                with patch.object(app.core, "save_config", wraps=app.core.save_config) as save:
-                    window.sync_from_disk()
-                    assert window.font_keys[window.font_combo.get_selected()] == "mono"
-                    save.assert_not_called()
                 assert "quick-links" in window.link_edit_buttons
                 editor = window.edit_quick_links("quick-links")
                 editor.title_entry.set_text("Work links")
@@ -142,23 +139,7 @@ def main():
                 window.widget_toggles["calendar"].set_active(True)
                 wait(lambda: layout.load_layout()[1].enabled)
                 assert not layout.load_layout()[0].enabled
-                assert window.blur_scale.get_value() == settings.load_config()["widget_blur_radius"]
-                for radius in (0, 64, 32):
-                    window.blur_scale.set_value(radius)
-                    wait(lambda: settings.load_config()["widget_blur_radius"] == radius)
-                settings.save_config(widget_blur_radius=17)
-                with patch.object(app.core, "save_config", wraps=app.core.save_config) as save:
-                    window.sync_from_disk()
-                    assert window.blur_scale.get_value() == 17
-                    save.assert_not_called()
-                window.switches["widget_blur"].set_active(False)
-                wait(lambda: settings.load_config()["widget_blur"] is False)
-                assert not window.blur_scale.get_sensitive()
-                assert settings.load_config()["widget_blur_radius"] == 17
-                window.switches["widget_blur"].set_active(True)
-                wait(lambda: settings.load_config()["widget_blur"] is True)
-                assert window.blur_scale.get_sensitive()
-                assert window.blur_scale.get_value() == 17
+                assert "widget_blur" not in window.switches
             finally:
                 window.widget_pool.shutdown(wait=True)
                 window.pool.shutdown(wait=True)

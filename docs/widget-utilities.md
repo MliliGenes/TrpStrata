@@ -23,16 +23,10 @@ layout operations that GTK CSS cannot express, such as gaps, grid tracks, alignm
 wrapping and size requests. Those layout classes are also listed in the catalogue's
 reference comment. The file is intentionally readable rather than minified.
 
-All twelve built-in views use **only registered utility classes**. They no longer emit
-widget-specific names such as `clock-hours`, `metric-value`, `notes-text`, or
-`button-primary`. Calendar highlights use conditional utilities; controls use explicit
-state/theme utilities. Shared card surfaces and GTK framework hooks (such as
-`desktop-widget`, slider internals and the ring's drawing area) remain internal.
-
-Old widget-specific CSS selectors remain solely for older personal copies and legacy
-Python views. Your saved layouts and personal widget copies are not rewritten. If your
-own CSS targeted an old built-in class, retarget it to a utility or stable card ID, or
-customize a copied view instead.
+Built-in views combine standard utility classes for spacing and layout with stable
+`nook-*` presentation hooks defined above the catalogue. Their appearance does not use
+the legacy palette, rounded-corner or soft-shadow utilities. Custom and older personal
+views can continue using the complete utility catalogue and saved layout classes.
 
 Use the bundled stylesheet as a reference, not your personal override file.
 `~/.config/trpstrata/widgets.css` remains an optional, live-reloading override layer.
@@ -161,7 +155,7 @@ use that widget's computed font size, following GTK's `em` semantics.
 | `font-thin`, `font-extralight`, `font-light`, `font-normal` | Weights 100, 200, 300, 400 |
 | `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`, `font-black` | Weights 500–900 |
 | `font-sans`, `font-mono`, `font-serif` | Font families with installed-font fallbacks |
-| `font-body`, `font-display` | Body/display families from the configured widget font preset |
+| `font-body`, `font-display` | Nook body (JetBrains Mono) and display (Pixelify Sans) families |
 | `tracking-tighter`, `tracking-tight`, `tracking-normal`, `tracking-wide`, `tracking-widest` | Letter spacing −0.035em, −0.02em, 0, 0.03em, 0.10em |
 | `italic`, `not-italic` | Font style |
 | `text-left` / `text-start`, `text-center`, `text-right` / `text-end` | Label alignment within its allocation |

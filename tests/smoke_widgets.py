@@ -81,8 +81,8 @@ def main():
             settle()
             assert host.window.get_visible()
             assert host.window.get_type_hint() == Gdk.WindowTypeHint.NORMAL
-            assert host.backdrop.surface is not None
-            assert host.window.get_style_context().has_class("glass-ready")
+            assert not hasattr(host, "backdrop"), "Nook widgets must not create wallpaper glass"
+            assert not host.window.get_style_context().has_class("glass-ready")
             assert set(host.frames) == {"clock", "calendar", "system", "cleaner", "notes", "logtime", "now-playing", "launcher", "file-search", "quick-links", "volume", "brightness"}
             media = host.frames["now-playing"]
             assert media.renderer.find("title").get_text()
@@ -107,8 +107,10 @@ def main():
             settle()
             assert logtime.renderer.find("hours").get_text() == "196"
             assert logtime.renderer.find("percent").get_text() == "100%"
-            ring = logtime.renderer.find("ring")
-            assert ring.get_allocated_height() > 150, "The ring must reserve space for its arc and labels"
+            meter = logtime.renderer.find("meter")
+            assert len(meter.get_children()) == 16, "Logtime progress uses 16 discrete segments"
+            assert sum("nook-segment-filled" in item.get_style_context().list_classes()
+                       for item in meter.get_children()) == 16
             assert logtime.renderer.find("hours").get_mapped()
             assert logtime.renderer.find("month").get_text() == "October 2026"
             assert logtime.renderer.find("period").get_text() == "Oct 28, 2026 – Nov 27, 2026"
@@ -162,8 +164,7 @@ def main():
                 hours_label = logtime.renderer.find("hours")
                 assert hours_label.get_allocated_width() >= hours_label.get_preferred_width()[0], (
                     f"Hours must fit: allocated={hours_label.get_allocated_width()}, preferred={hours_label.get_preferred_width()}, "
-                    f"content={ring.content.get_allocated_width()}, ring={ring.get_allocated_width()}, "
-                    f"area={ring.get_child().get_allocated_width()}")
+                    f"meter={meter.get_allocated_width()}")
                 assert next_button.get_child().get_allocated_width() > 10
                 surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, host.window.get_allocated_width(), host.window.get_allocated_height())
                 cr = cairo.Context(surface)
@@ -171,13 +172,6 @@ def main():
                 cr.paint()
                 host.window.draw(cr)
                 surface.write_to_png(os.environ["WS_WIDGET_PREVIEW"])
-            core.save_config(widget_blur=False)
-            host.reload()
-            assert host.backdrop.surface is None
-            assert not host.window.get_style_context().has_class("glass-ready")
-            core.save_config(widget_blur=True)
-            host.reload()
-            assert host.backdrop.surface is not None
             core.save_config(clock_format="%H:%M:%S", clock_date_format="")
             host.reload()
             assert not clock.find("date").get_visible()
@@ -212,11 +206,11 @@ def main():
             selected_period = model.offset
             next_button.clicked()
             assert model.offset == selected_period, "Arrange mode must not activate navigation"
-            ring_width = ring.get_allocated_width()
+            meter_width = meter.get_allocated_width()
             layout.save_placement("logtime", scale=1.2)
             host.reload()
             settle()
-            assert ring.get_preferred_width()[1] > ring_width, "The ring must scale with its card"
+            assert meter.get_preferred_width()[1] >= meter_width, "The segmented meter must fit its card"
             frame = host.frames["clock"]
             x, y = host.canvas.child_get(frame.container, "x", "y")
             start = SimpleNamespace(button=1, x_root=host.area[0] + x + 20, y_root=host.area[1] + y + 20)

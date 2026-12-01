@@ -1,0 +1,204 @@
+{
+  "name": "Apple Design System (HIG inspired)",
+  "version": "1.0.0",
+  "description": "Tokens and rules inspired by Apple's Human Interface Guidelines: system colors that adapt to light and dark, SF type ramp, continuous corners, translucent materials (Liquid Glass era), spring motion.",
+  "disclaimer": "Independent interpretation of publicly documented HIG values, not official Apple assets. SF Pro and SF Symbols are licensed for Apple-platform use only; web fallbacks are listed.",
+  "principles": [
+    "Clarity: content first, chrome recedes",
+    "Deference: UI frames content with translucency and layering instead of decoration",
+    "Depth: layers, materials and motion communicate hierarchy",
+    "Adapt to context: semantic colors, Dynamic Type, light and dark, size classes",
+    "Concentric corners: inner radii equal outer radius minus padding",
+    "Direct manipulation with spring physics and haptic feedback",
+    "Use system components and semantic tokens before custom styling"
+  ],
+  "themes": {
+    "light": {
+      "default": true,
+      "color": {
+        "systemBlue": "#007AFF",
+        "systemGreen": "#34C759",
+        "systemIndigo": "#5856D6",
+        "systemOrange": "#FF9500",
+        "systemPink": "#FF2D55",
+        "systemPurple": "#AF52DE",
+        "systemRed": "#FF3B30",
+        "systemTeal": "#30B0C7",
+        "systemCyan": "#32ADE6",
+        "systemYellow": "#FFCC00",
+        "systemGray": "#8E8E93",
+        "systemGray2": "#AEAEB2",
+        "systemGray3": "#C7C7CC",
+        "systemGray4": "#D1D1D6",
+        "systemGray5": "#E5E5EA",
+        "systemGray6": "#F2F2F7",
+        "label": "#000000",
+        "secondaryLabel": "rgba(60,60,67,0.60)",
+        "tertiaryLabel": "rgba(60,60,67,0.30)",
+        "quaternaryLabel": "rgba(60,60,67,0.18)",
+        "separator": "rgba(60,60,67,0.29)",
+        "opaqueSeparator": "#C6C6C8",
+        "fill": "rgba(120,120,128,0.20)",
+        "secondaryFill": "rgba(120,120,128,0.16)",
+        "tertiaryFill": "rgba(120,120,128,0.12)",
+        "systemBackground": "#FFFFFF",
+        "secondarySystemBackground": "#F2F2F7",
+        "tertiarySystemBackground": "#FFFFFF",
+        "systemGroupedBackground": "#F2F2F7",
+        "secondarySystemGroupedBackground": "#FFFFFF",
+        "tint": "#007AFF"
+      }
+    },
+    "dark": {
+      "default": false,
+      "color": {
+        "systemBlue": "#0A84FF",
+        "systemGreen": "#30D158",
+        "systemIndigo": "#5E5CE6",
+        "systemOrange": "#FF9F0A",
+        "systemPink": "#FF375F",
+        "systemPurple": "#BF5AF2",
+        "systemRed": "#FF453A",
+        "systemTeal": "#40C8E0",
+        "systemCyan": "#64D2FF",
+        "systemYellow": "#FFD60A",
+        "systemGray": "#8E8E93",
+        "systemGray2": "#636366",
+        "systemGray3": "#48484A",
+        "systemGray4": "#3A3A3C",
+        "systemGray5": "#2C2C2E",
+        "systemGray6": "#1C1C1E",
+        "label": "#FFFFFF",
+        "secondaryLabel": "rgba(235,235,245,0.60)",
+        "tertiaryLabel": "rgba(235,235,245,0.30)",
+        "quaternaryLabel": "rgba(235,235,245,0.16)",
+        "separator": "rgba(84,84,88,0.60)",
+        "opaqueSeparator": "#38383A",
+        "fill": "rgba(120,120,128,0.36)",
+        "secondaryFill": "rgba(120,120,128,0.32)",
+        "tertiaryFill": "rgba(118,118,128,0.24)",
+        "systemBackground": "#000000",
+        "secondarySystemBackground": "#1C1C1E",
+        "tertiarySystemBackground": "#2C2C2E",
+        "systemGroupedBackground": "#000000",
+        "secondarySystemGroupedBackground": "#1C1C1E",
+        "tint": "#0A84FF"
+      }
+    }
+  },
+  "typography": {
+    "family": "SF Pro (Text below 20pt, Display at 20pt and above)",
+    "webFallback": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif",
+    "mono": "SF Mono, ui-monospace, Menlo, monospace",
+    "rounded": "SF Pro Rounded for friendly or playful surfaces",
+    "textStyles": {
+      "largeTitle": { "size": "34pt", "lineHeight": "41pt", "weight": "regular" },
+      "title1": { "size": "28pt", "lineHeight": "34pt", "weight": "regular" },
+      "title2": { "size": "22pt", "lineHeight": "28pt", "weight": "regular" },
+      "title3": { "size": "20pt", "lineHeight": "25pt", "weight": "regular" },
+      "headline": { "size": "17pt", "lineHeight": "22pt", "weight": "semibold" },
+      "body": { "size": "17pt", "lineHeight": "22pt", "weight": "regular" },
+      "callout": { "size": "16pt", "lineHeight": "21pt", "weight": "regular" },
+      "subheadline": { "size": "15pt", "lineHeight": "20pt", "weight": "regular" },
+      "footnote": { "size": "13pt", "lineHeight": "18pt", "weight": "regular" },
+      "caption1": { "size": "12pt", "lineHeight": "16pt", "weight": "regular" },
+      "caption2": { "size": "11pt", "lineHeight": "13pt", "weight": "regular" }
+    },
+    "rule": "Support Dynamic Type; never set body text below 11pt; prefer weight changes over size changes for emphasis"
+  },
+  "shape": {
+    "cornerStyle": "continuous (squircle); on web use border-radius with corner-shape: squircle where supported",
+    "radius": { "small": "8pt", "control": "12pt", "card": "20pt", "sheet": "38pt", "capsule": "9999pt" },
+    "rule": "Concentric: innerRadius = outerRadius minus padding"
+  },
+  "spacing": {
+    "grid": "4pt base, 8pt rhythm",
+    "scale": [4, 8, 12, 16, 20, 24, 32, 44],
+    "margins": { "compact": "16pt", "regular": "20pt" },
+    "touchTarget": "44pt x 44pt minimum",
+    "safeAreas": "Respect top, bottom and side insets; never place tappable content under home indicator"
+  },
+  "materials": {
+    "blur": {
+      "ultraThin": "blur 12px, saturate 180%, 0.35 tint",
+      "thin": "blur 16px, saturate 180%, 0.5 tint",
+      "regular": "blur 20px, saturate 180%, 0.7 tint",
+      "thick": "blur 30px, saturate 180%, 0.85 tint",
+      "ultraThick": "blur 40px, saturate 180%, 0.95 tint"
+    },
+    "liquidGlass": {
+      "description": "Translucent, lensing material for controls and navigation that floats above content, adapts to light and dark, reacts to touch",
+      "usage": ["tab bars", "toolbars", "floating buttons", "sheets"],
+      "rule": "Use for the navigation and control layer only, never for content itself; avoid stacking glass on glass"
+    },
+    "vibrancy": "Labels on materials use label, secondaryLabel, tertiaryLabel for hierarchy"
+  },
+  "elevation": {
+    "shadowSoft": "0 1px 3px rgba(0,0,0,0.10)",
+    "shadowCard": "0 4px 16px rgba(0,0,0,0.08)",
+    "shadowOverlay": "0 12px 40px rgba(0,0,0,0.20)",
+    "darkMode": "Prefer lighter surface steps over shadows"
+  },
+  "motion": {
+    "feel": "fluid, interruptible, physically plausible",
+    "springs": {
+      "smooth": { "response": 0.5, "dampingFraction": 1.0, "bounce": 0 },
+      "snappy": { "response": 0.4, "dampingFraction": 0.85, "bounce": 0.15 },
+      "bouncy": { "response": 0.5, "dampingFraction": 0.7, "bounce": 0.3 }
+    },
+    "durations": { "quick": "200ms", "standard": "350ms", "emphasized": "500ms" },
+    "easing": { "standard": "cubic-bezier(0.25, 0.1, 0.25, 1)", "spring": "use a spring, not a curve, for gestures" },
+    "haptics": ["selection", "impact light/medium/heavy", "success", "warning", "error"],
+    "reducedMotion": "Replace slides and zooms with cross-fades"
+  },
+  "components": {
+    "button": {
+      "filled": "tint background, white label, capsule or 12pt radius, height 50pt (large), 34pt (small)",
+      "tinted": "tint at 15% background, tint label",
+      "plain": "tint label, no background",
+      "rule": "One prominent filled button per screen"
+    },
+    "navigationBar": "Large title collapses to inline on scroll; back chevron with previous title",
+    "tabBar": "3 to 5 items, SF Symbol plus label, selected uses tint, glass material",
+    "list": "Inset grouped, 44pt min row height, separators inset 16pt, disclosure chevrons",
+    "textField": "12pt radius, tertiaryFill background, placeholder in tertiaryLabel, clear button",
+    "segmentedControl": "Capsule track in tertiaryFill, selected pill white (light) or systemGray2 (dark)",
+    "toggle": "51x31pt, systemGreen on, systemGray5 off, white thumb",
+    "slider": "4pt track, 28pt thumb with soft shadow",
+    "sheet": "Top radius 38pt, grabber 36x5pt, detents medium and large",
+    "alert": "270pt wide, 14pt radius, regular material, stacked or side-by-side actions",
+    "contextMenu": "Regular material, 14pt radius, SF Symbol trailing icons",
+    "searchField": "Capsule, secondaryFill, magnifier symbol, Cancel text button"
+  },
+  "iconography": {
+    "set": "SF Symbols",
+    "weights": "Match adjacent text weight",
+    "renderingModes": ["monochrome", "hierarchical", "palette", "multicolor"],
+    "webFallback": "Use an outline icon set with 1.5 to 2px strokes and rounded caps"
+  },
+  "accessibility": {
+    "contrast": "At least 4.5:1 for text, 3:1 for large text and UI components",
+    "dynamicType": "Layouts reflow up to accessibility sizes",
+    "voiceOver": "Every control labeled, traits set, logical focus order",
+    "reduceTransparency": "Swap materials for solid secondary backgrounds",
+    "colorAlone": "Never convey meaning with color only"
+  },
+  "antiPatterns": [
+    "Custom nav patterns that fight system gestures",
+    "Hardcoded colors instead of semantic ones",
+    "Glass or blur on content cards and long text",
+    "More than one prominent button per view",
+    "Tap targets under 44pt",
+    "Fixed font sizes that ignore Dynamic Type",
+    "Hamburger menus on iPhone",
+    "Heavy borders and drop shadows in dark mode"
+  ],
+  "definitionOfDone": [
+    "Semantic colors only; verified in light and dark",
+    "Dynamic Type and VoiceOver pass",
+    "44pt touch targets and safe areas respected",
+    "Corners continuous and concentric",
+    "Reduce Motion and Reduce Transparency handled",
+    "Uses system components wherever they exist"
+  ]
+}

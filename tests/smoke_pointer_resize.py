@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as directory:
     os.environ['XDG_CACHE_HOME'] = directory
     os.environ['GSETTINGS_BACKEND'] = 'memory'
     from trp_strata import settings, layout, storage
-    settings.save_config(layout_edit=True, layout_grid=False, widget_blur=False)
+    settings.save_config(layout_edit=True, layout_grid=False)
     layout.ensure_layout()
     Path(storage.LAYOUT).write_text(json.dumps({'version': 1, 'widgets': [
         {'id':'notes','component':'Notes','anchor':'top-left','x':100,'y':100,'width':700,'height':400,'props':{'text':'Resize me'}}]}))

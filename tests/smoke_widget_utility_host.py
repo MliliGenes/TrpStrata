@@ -1,4 +1,4 @@
-"""Exercise utility CSS, presets, overrides and error recovery through the desktop host."""
+"""Exercise Nook font defaults, overrides and error recovery through the desktop host."""
 import json
 import os
 from pathlib import Path
@@ -31,7 +31,7 @@ def main():
         Path(storage.LAYOUT).write_text(json.dumps({"version": 1, "removed_defaults": list(layout.AUTO_COMPONENTS),
                                                   "widgets": [{"id": "notes", "component": "Notes"},
                                                               {"id": "sample", "component": "sample"}]}))
-        core.save_config(widget_font="mono", layout_grid=False, widget_blur=False)
+        core.save_config(layout_grid=False)
         host = DesktopWidgets(lambda: False)
 
         def settle():
@@ -45,13 +45,9 @@ def main():
             heading = sample.find("heading")
             context, state = heading.get_style_context(), Gtk.StateFlags.NORMAL
             assert sample.root.children[0].widget.get_spacing() == 12
-            assert host.frames["notes"].renderer.root.children[0].widget.get_spacing() == 10
-            assert "Mono" in context.get_font(state).get_family()
-            core.save_config(widget_font="serif")
-            host.reload()
-            settle()
-            assert sample.find("heading") is heading
-            assert context.get_font(state).get_family().startswith("DejaVu Serif")
+            assert host.frames["notes"].renderer.root.children[0].widget.get_spacing() == 8
+            assert "Pixelify Sans" in context.get_font(state).get_family()
+            assert not hasattr(host, "backdrop"), "Nook cards must not load wallpaper glass"
             original_size = context.get_font(state).get_size()
             layout.save_placement("sample", scale=1.5, class_name="red")
             host.reload()
@@ -75,7 +71,7 @@ def main():
             assert abs(context.get_color(state).alpha - .76) < .001
         finally:
             host.close()
-    print("Utility desktop host: migrated Notes, preset/scale changes, red contrast, CSS overrides and invalid-edit recovery passed")
+    print("Nook desktop host: typography, scale, CSS overrides and invalid-edit recovery passed")
 
 
 if __name__ == "__main__":

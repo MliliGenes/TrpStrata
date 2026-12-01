@@ -1,0 +1,265 @@
+{
+  "name": "Google Material 3 Design System",
+  "version": "1.0.0",
+  "description": "Tokens and rules based on Material Design 3: dynamic tonal color roles, shape scale, type scale, tonal elevation, state layers and emphasized motion, with Expressive additions.",
+  "disclaimer": "Values follow the public Material 3 baseline scheme (seed #6750A4). Google Sans is proprietary; Roboto and Google Sans Flex alternatives are listed.",
+  "principles": [
+    "Personal: dynamic color derives a full scheme from a single seed or the user's wallpaper",
+    "Adaptive: layouts respond across compact, medium, expanded, large and extra-large windows",
+    "Expressive: shape, color and motion are used purposefully to guide attention",
+    "Accessible by default: tonal roles guarantee contrast pairs (color and onColor)",
+    "Tonal elevation: surface tint and container roles replace heavy shadows",
+    "State layers communicate interaction consistently across components"
+  ],
+  "themes": {
+    "seed": "#6750A4",
+    "light": {
+      "default": true,
+      "color": {
+        "primary": "#6750A4",
+        "onPrimary": "#FFFFFF",
+        "primaryContainer": "#EADDFF",
+        "onPrimaryContainer": "#21005D",
+        "secondary": "#625B71",
+        "onSecondary": "#FFFFFF",
+        "secondaryContainer": "#E8DEF8",
+        "onSecondaryContainer": "#1D192B",
+        "tertiary": "#7D5260",
+        "onTertiary": "#FFFFFF",
+        "tertiaryContainer": "#FFD8E4",
+        "onTertiaryContainer": "#31111D",
+        "error": "#B3261E",
+        "onError": "#FFFFFF",
+        "errorContainer": "#F9DEDC",
+        "onErrorContainer": "#410E0B",
+        "background": "#FEF7FF",
+        "onBackground": "#1D1B20",
+        "surface": "#FEF7FF",
+        "onSurface": "#1D1B20",
+        "surfaceVariant": "#E7E0EC",
+        "onSurfaceVariant": "#49454F",
+        "surfaceDim": "#DED8E1",
+        "surfaceBright": "#FEF7FF",
+        "surfaceContainerLowest": "#FFFFFF",
+        "surfaceContainerLow": "#F7F2FA",
+        "surfaceContainer": "#F3EDF7",
+        "surfaceContainerHigh": "#ECE6F0",
+        "surfaceContainerHighest": "#E6E0E9",
+        "outline": "#79747E",
+        "outlineVariant": "#CAC4D0",
+        "inverseSurface": "#322F35",
+        "inverseOnSurface": "#F5EFF7",
+        "inversePrimary": "#D0BCFF",
+        "shadow": "#000000",
+        "scrim": "#000000"
+      }
+    },
+    "dark": {
+      "default": false,
+      "color": {
+        "primary": "#D0BCFF",
+        "onPrimary": "#381E72",
+        "primaryContainer": "#4F378B",
+        "onPrimaryContainer": "#EADDFF",
+        "secondary": "#CCC2DC",
+        "onSecondary": "#332D41",
+        "secondaryContainer": "#4A4458",
+        "onSecondaryContainer": "#E8DEF8",
+        "tertiary": "#EFB8C8",
+        "onTertiary": "#492532",
+        "tertiaryContainer": "#633B48",
+        "onTertiaryContainer": "#FFD8E4",
+        "error": "#F2B8B5",
+        "onError": "#601410",
+        "errorContainer": "#8C1D18",
+        "onErrorContainer": "#F9DEDC",
+        "background": "#141218",
+        "onBackground": "#E6E0E9",
+        "surface": "#141218",
+        "onSurface": "#E6E0E9",
+        "surfaceVariant": "#49454F",
+        "onSurfaceVariant": "#CAC4D0",
+        "surfaceDim": "#141218",
+        "surfaceBright": "#3B383E",
+        "surfaceContainerLowest": "#0F0D13",
+        "surfaceContainerLow": "#1D1B20",
+        "surfaceContainer": "#211F26",
+        "surfaceContainerHigh": "#2B2930",
+        "surfaceContainerHighest": "#36343B",
+        "outline": "#938F99",
+        "outlineVariant": "#49454F",
+        "inverseSurface": "#E6E0E9",
+        "inverseOnSurface": "#322F35",
+        "inversePrimary": "#6750A4",
+        "shadow": "#000000",
+        "scrim": "#000000"
+      }
+    },
+    "googleBrandReference": {
+      "blue": "#4285F4",
+      "red": "#EA4335",
+      "yellow": "#FBBC04",
+      "green": "#34A853",
+      "note": "Brand colors for logos and illustration only; UI uses the tonal roles above"
+    }
+  },
+  "typography": {
+    "brand": "Google Sans / Google Sans Flex",
+    "plain": "Roboto",
+    "webFallback": "'Google Sans', Roboto, system-ui, sans-serif",
+    "scale": {
+      "displayLarge": { "size": "57px", "lineHeight": "64px", "weight": 400, "tracking": "-0.25px" },
+      "displayMedium": { "size": "45px", "lineHeight": "52px", "weight": 400, "tracking": "0" },
+      "displaySmall": { "size": "36px", "lineHeight": "44px", "weight": 400, "tracking": "0" },
+      "headlineLarge": { "size": "32px", "lineHeight": "40px", "weight": 400, "tracking": "0" },
+      "headlineMedium": { "size": "28px", "lineHeight": "36px", "weight": 400, "tracking": "0" },
+      "headlineSmall": { "size": "24px", "lineHeight": "32px", "weight": 400, "tracking": "0" },
+      "titleLarge": { "size": "22px", "lineHeight": "28px", "weight": 400, "tracking": "0" },
+      "titleMedium": { "size": "16px", "lineHeight": "24px", "weight": 500, "tracking": "0.15px" },
+      "titleSmall": { "size": "14px", "lineHeight": "20px", "weight": 500, "tracking": "0.1px" },
+      "labelLarge": { "size": "14px", "lineHeight": "20px", "weight": 500, "tracking": "0.1px" },
+      "labelMedium": { "size": "12px", "lineHeight": "16px", "weight": 500, "tracking": "0.5px" },
+      "labelSmall": { "size": "11px", "lineHeight": "16px", "weight": 500, "tracking": "0.5px" },
+      "bodyLarge": { "size": "16px", "lineHeight": "24px", "weight": 400, "tracking": "0.5px" },
+      "bodyMedium": { "size": "14px", "lineHeight": "20px", "weight": 400, "tracking": "0.25px" },
+      "bodySmall": { "size": "12px", "lineHeight": "16px", "weight": 400, "tracking": "0.4px" }
+    },
+    "emphasized": "Expressive adds emphasized variants with heavier weights (500 to 700) for titles and labels"
+  },
+  "shape": {
+    "scale": {
+      "none": "0dp",
+      "extraSmall": "4dp",
+      "small": "8dp",
+      "medium": "12dp",
+      "large": "16dp",
+      "largeIncreased": "20dp",
+      "extraLarge": "28dp",
+      "extraLargeIncreased": "32dp",
+      "extraExtraLarge": "48dp",
+      "full": "9999dp"
+    },
+    "expressive": "Shape morphing between rounded and cornered forms signals state (selected, pressed)"
+  },
+  "spacing": {
+    "grid": "4dp",
+    "scale": [4, 8, 12, 16, 24, 32, 48, 64],
+    "touchTarget": "48dp x 48dp minimum",
+    "margins": { "compact": "16dp", "medium": "24dp", "expanded": "24dp" },
+    "windowSizeClasses": {
+      "compact": "0 to 599dp",
+      "medium": "600 to 839dp",
+      "expanded": "840 to 1199dp",
+      "large": "1200 to 1599dp",
+      "extraLarge": "1600dp and up"
+    }
+  },
+  "elevation": {
+    "level0": { "dp": 0, "use": "flat surfaces" },
+    "level1": { "dp": 1, "use": "cards, elevated buttons, menus", "tone": "surfaceContainerLow" },
+    "level2": { "dp": 3, "use": "app bars on scroll, FAB resting", "tone": "surfaceContainer" },
+    "level3": { "dp": 6, "use": "FAB hover, dialogs", "tone": "surfaceContainerHigh" },
+    "level4": { "dp": 8, "use": "pressed or dragged elements" },
+    "level5": { "dp": 12, "use": "highest emphasis overlays", "tone": "surfaceContainerHighest" },
+    "rule": "Separate surfaces mainly with container roles; add shadow only where depth is needed"
+  },
+  "stateLayers": {
+    "hover": "8%",
+    "focus": "10%",
+    "pressed": "10%",
+    "dragged": "16%",
+    "disabledContent": "38% onSurface",
+    "disabledContainer": "12% onSurface",
+    "color": "Use the component's content color (for example onPrimary on filled buttons)"
+  },
+  "motion": {
+    "easing": {
+      "emphasized": "cubic-bezier(0.2, 0, 0, 1)",
+      "emphasizedDecelerate": "cubic-bezier(0.05, 0.7, 0.1, 1)",
+      "emphasizedAccelerate": "cubic-bezier(0.3, 0, 0.8, 0.15)",
+      "standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "standardDecelerate": "cubic-bezier(0, 0, 0, 1)",
+      "standardAccelerate": "cubic-bezier(0.3, 0, 1, 1)"
+    },
+    "duration": {
+      "short1": "50ms", "short2": "100ms", "short3": "150ms", "short4": "200ms",
+      "medium1": "250ms", "medium2": "300ms", "medium3": "350ms", "medium4": "400ms",
+      "long1": "450ms", "long2": "500ms", "long3": "550ms", "long4": "600ms",
+      "extraLong1": "700ms", "extraLong2": "800ms", "extraLong3": "900ms", "extraLong4": "1000ms"
+    },
+    "expressiveSprings": {
+      "spatial": "Used for position, size and shape; may overshoot slightly",
+      "effects": "Used for color and opacity; no overshoot"
+    },
+    "patterns": ["container transform", "shared axis", "fade through", "fade"],
+    "reducedMotion": "Use fade only, durations under 100ms"
+  },
+  "components": {
+    "buttons": {
+      "filled": "height 40dp, radius full, primary bg, onPrimary label (labelLarge)",
+      "filledTonal": "secondaryContainer bg, onSecondaryContainer label",
+      "elevated": "surfaceContainerLow bg, primary label, level1",
+      "outlined": "1dp outline border, primary label",
+      "text": "primary label, no container",
+      "sizes": "XS 32dp, S 40dp, M 56dp, L 96dp, XL 136dp (Expressive)"
+    },
+    "iconButton": "40dp container, 24dp icon, 48dp touch target; standard, filled, tonal, outlined",
+    "fab": {
+      "regular": "56dp, radius 16dp, primaryContainer",
+      "small": "40dp, radius 12dp",
+      "large": "96dp, radius 28dp",
+      "extended": "height 56dp, icon plus label"
+    },
+    "card": { "elevated": "surfaceContainerLow, radius 12dp", "filled": "surfaceContainerHighest", "outlined": "surface, 1dp outlineVariant" },
+    "textField": {
+      "filled": "surfaceContainerHighest, top radius 4dp, 1dp bottom indicator, height 56dp",
+      "outlined": "1dp outline, radius 4dp, label floats on focus (2dp primary)"
+    },
+    "chips": "height 32dp, radius 8dp; assist, filter, input, suggestion",
+    "navigation": {
+      "bar": "compact windows, 80dp height, 3 to 5 destinations, active indicator 64x32dp in secondaryContainer",
+      "rail": "medium and up, 80dp wide",
+      "drawer": "expanded and up, 360dp wide",
+      "topAppBar": "small 64dp, medium 112dp, large 152dp; scrolls to surfaceContainer"
+    },
+    "dialog": "radius 28dp, surfaceContainerHigh, min width 280dp, max width 560dp, scrim 32%",
+    "bottomSheet": "top radius 28dp, surfaceContainerLow, drag handle 32x4dp",
+    "snackbar": "inverseSurface, inverseOnSurface, radius 4dp, 4s default",
+    "switch": "track 52x32dp, thumb 16dp off and 24dp on, on state primary track",
+    "slider": "track 4dp (16dp in Expressive), thumb 20dp",
+    "list": "one to three lines, 56 to 88dp height, leading 24dp icon or 40dp avatar, trailing supporting text",
+    "tabs": "48dp primary tabs with 3dp indicator, secondary tabs with 2dp divider",
+    "progress": "linear 4dp or wavy (Expressive); circular 48dp"
+  },
+  "iconography": {
+    "set": "Material Symbols",
+    "variableAxes": { "fill": "0 or 1", "weight": "100 to 700 (default 400)", "grade": "-25 to 200", "opticalSize": "20, 24, 40, 48" },
+    "size": "24dp default",
+    "rule": "Filled for selected, outlined for unselected"
+  },
+  "accessibility": {
+    "contrast": "Use color and onColor pairs; text at least 4.5:1, UI at least 3:1",
+    "touchTarget": "48dp minimum with 8dp spacing",
+    "focus": "Visible 3dp focus ring in secondary or primary where state layers are not enough",
+    "talkBack": "Labels, roles and state descriptions for every control",
+    "colorAlone": "Never use color alone to convey state"
+  },
+  "antiPatterns": [
+    "Hardcoded hex colors instead of role tokens",
+    "Mixing Material 3 components with Material 2 styling",
+    "Drop shadows instead of container color for separation",
+    "More than one FAB or more than one filled button of equal emphasis",
+    "Custom ripple colors that ignore state layers",
+    "Using primary for large surfaces; use containers",
+    "Text smaller than 11px or touch targets under 48dp",
+    "Ignoring window size classes"
+  ],
+  "definitionOfDone": [
+    "Only role tokens used for color; verified in light and dark",
+    "Shape and type scales respected",
+    "State layers on every interactive component",
+    "Adaptive layout checked across window size classes",
+    "48dp touch targets and TalkBack labels",
+    "Motion uses the specified easing and durations; reduced motion handled"
+  ]
+}

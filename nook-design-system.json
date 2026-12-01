@@ -1,0 +1,259 @@
+{
+  "name": "Nook Design System",
+  "version": "1.0.0",
+  "description": "Design tokens and rules for the Nook platform (ft_transcendence). Two layers: shadcn/ui for micro components, a retro pixel theme for macro components. Dark first.",
+  "principles": [
+    "Everything is a rectangle: radius 0, square avatars, no pills",
+    "8px base unit, 4px half-step; borders are 2px (4px for emphasis)",
+    "Hard edges only: no blur, gradients, glassmorphism or soft shadows",
+    "Stepped motion with steps(n) for decorative animation",
+    "Orange is scarce: one primary action per screen, active nav, focus, progress, unread/online, loader",
+    "No background grid, blueprint patterns or corner brackets; flat dark surfaces only",
+    "Dark is the default theme; light theme is optional and must be confirmed first"
+  ],
+  "layers": {
+    "micro": {
+      "builtWith": "shadcn/ui",
+      "scope": ["button", "input", "textarea", "dialog", "sheet", "dropdown-menu", "context-menu", "tabs", "sonner", "command", "scroll-area", "tooltip", "badge", "resizable", "switch", "checkbox", "radio-group", "skeleton", "avatar"],
+      "rule": "Never rewrite behavior or accessibility. Re-skin through tokens and small class changes only."
+    },
+    "macro": {
+      "builtWith": "Nook pixel theme (components/nook/)",
+      "scope": ["PixelFrame", "PixelAvatar", "PixelIcon", "PixelBadge", "SegmentedProgress", "EmptyState", "NookLoader", "ChatMessage", "ChessBoard"],
+      "rule": "App shell, page frames, headers, nav rail, empty states, avatars, badges, chess board, backgrounds and loader live here."
+    }
+  },
+  "themes": {
+    "dark": {
+      "default": true,
+      "htmlClass": "dark",
+      "color": {
+        "background": "#111111",
+        "foreground": "#F3EFE6",
+        "card": "#181818",
+        "cardForeground": "#F3EFE6",
+        "popover": "#181818",
+        "popoverForeground": "#F3EFE6",
+        "primary": "#FF5A1F",
+        "primaryForeground": "#111111",
+        "secondary": "#242424",
+        "secondaryForeground": "#F3EFE6",
+        "muted": "#1E1E1E",
+        "mutedForeground": "#A8A399",
+        "accent": "#2A2A2A",
+        "accentForeground": "#F3EFE6",
+        "destructive": "#E5384F",
+        "border": "#3A3A3A",
+        "input": "#3A3A3A",
+        "ring": "#FF5A1F",
+        "sidebar": "#181818",
+        "sidebarForeground": "#F3EFE6",
+        "sidebarPrimary": "#FF5A1F",
+        "sidebarPrimaryForeground": "#111111",
+        "sidebarAccent": "#2A2A2A",
+        "sidebarAccentForeground": "#F3EFE6",
+        "sidebarBorder": "#3A3A3A",
+        "sidebarRing": "#FF5A1F"
+      },
+      "notes": {
+        "accent": "In shadcn, accent is the subtle hover surface, NOT the brand color. Brand orange is primary.",
+        "destructive": "Pinker than the orange on purpose.",
+        "contrast": "Orange on #111111 (and #111111 on orange) is about 6:1. Never put cream text on an orange fill."
+      }
+    },
+    "light": {
+      "default": false,
+      "status": "optional, not defined; ask before building",
+      "constraint": "Cream background. Never use orange as text on cream; only as a fill with dark text."
+    }
+  },
+  "cssVariables": {
+    ":root": {
+      "--radius": "0rem",
+      "--pixel-shadow": "#000000"
+    }
+  },
+  "radius": {
+    "base": "0rem",
+    "rule": "Use rounded-none everywhere; no rounded-md or rounded-full"
+  },
+  "spacing": {
+    "unit": "8px",
+    "halfStep": "4px",
+    "rule": "Spacing, sizes and borders are multiples of 4px"
+  },
+  "border": {
+    "default": "2px",
+    "emphasis": "4px",
+    "color": "var(--border)"
+  },
+  "shadow": {
+    "hardOffset": "4px 4px 0 0 var(--pixel-shadow)",
+    "hardOffsetPressed": "2px 2px 0 0 var(--pixel-shadow)",
+    "dropFilter": "drop-shadow(4px 4px 0 var(--pixel-shadow))",
+    "forbidden": ["blur", "soft shadows", "glow", "shadow-sm", "shadow-md", "shadow-lg"]
+  },
+  "typography": {
+    "display": {
+      "family": "Pixelify Sans",
+      "nextFontExport": "Pixelify_Sans",
+      "usage": ["headings", "nav", "buttons", "badges", "page titles", "clocks"],
+      "constraint": "Short strings only (about 3 words to a line of text)"
+    },
+    "body": {
+      "family": "JetBrains Mono",
+      "nextFontExport": "JetBrains_Mono",
+      "usage": ["paragraphs", "chat messages", "code", "tooltips", "move lists"]
+    },
+    "forbidden": "Never set paragraphs, chat messages or code in the pixel display font"
+  },
+  "motion": {
+    "decorative": {
+      "timing": "steps(n)",
+      "skeletonPulse": "pulse 1s steps(4) infinite"
+    },
+    "functional": {
+      "timing": "smooth easing allowed, kept short",
+      "example": "panel sliding in"
+    },
+    "interactive": {
+      "transition": "none",
+      "pressedOffset": "translate(2px, 2px)"
+    },
+    "reducedMotion": "Respect prefers-reduced-motion: skip animation, show static logo with segmented progress bar"
+  },
+  "focus": {
+    "outline": "2px solid var(--ring)",
+    "offset": "2px",
+    "rule": "Never use clip-path on focusable elements"
+  },
+  "primitives": {
+    "pxFrame": {
+      "usage": "Static containers: cards, panels, page frames",
+      "technique": "Notched corners via four hard box-shadows, no clip-path",
+      "variables": { "--px": "2px", "--px-c": "var(--border)" },
+      "margin": "var(--px) so the shadow has room"
+    },
+    "pxDrop": {
+      "usage": "Hard drop shadow following the notched shape",
+      "css": "filter: drop-shadow(4px 4px 0 var(--pixel-shadow))"
+    },
+    "pxArt": {
+      "usage": "Pixel art and sprites",
+      "css": "image-rendering: pixelated",
+      "rule": "Scale at integer factors only"
+    },
+    "interactiveControls": {
+      "usage": "Buttons, inputs, tabs",
+      "technique": "Square corners, border-2, hard offset box-shadow"
+    }
+  },
+  "components": {
+    "button": {
+      "base": "rounded-none border-2 border-foreground/80 font-display tracking-wide transition-none shadow-[4px_4px_0_0_var(--pixel-shadow)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_0_var(--pixel-shadow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "variants": {
+        "default": "bg-primary text-primary-foreground border-primary",
+        "outline": "transparent or bg-secondary, text-foreground",
+        "ghost": "transparent or bg-secondary, text-foreground"
+      },
+      "rule": "One orange primary per view"
+    },
+    "input": "2px border, square, orange focus outline",
+    "textarea": "2px border, square, orange focus outline",
+    "dialog": "Hard border",
+    "sheet": "Mobile replacement for side panels",
+    "dropdownMenu": "Hard border + .px-drop",
+    "contextMenu": "Hard border + .px-drop",
+    "tabs": "Active tab is an orange underline block, not a pill",
+    "sonner": "Square, bordered, stepped enter",
+    "command": "Keyboard-first quick switcher",
+    "scrollArea": "Square thumb, 4px wide",
+    "tooltip": "Mono font",
+    "badge": "Square, 2px border",
+    "resizable": "Square handle",
+    "switchCheckboxRadio": "Orange fill when on, square thumbs",
+    "skeleton": "Stepped pulse",
+    "pixelFrame": "Titled panel using .px-frame; title in display font, content in mono",
+    "pixelAvatar": {
+      "shape": "square",
+      "border": "2px",
+      "render": "px-art, object-cover",
+      "statusDot": { "shape": "square", "online": "primary", "offline": "mutedForeground" },
+      "uploadLimits": { "avatar": "1MB", "banner": "5MB" }
+    },
+    "pixelIcon": "Pixel icon set only (for example pixelarticons; verify package); never mix with rounded line icons",
+    "pixelBadge": "Counts, roles (ADMIN/MEMBER), unread; square, 2px border",
+    "segmentedProgress": "Block-based progress bar, steps() fill",
+    "emptyState": "Pixel illustration + one line + one action; say what the user can do",
+    "nookLoader": {
+      "source": "nook-loader.html (dependency-free canvas, dark background, orange accent, no grid)",
+      "mount": "Once per session in root layout, fixed full-screen canvas, first load only",
+      "config": "NookLoader.configure({ loop: false, auto: false }) with setProgress(0..1)",
+      "callbacks": { "onCover": "swap in app UI", "onDone": "unmount canvas" }
+    }
+  },
+  "layout": {
+    "shell": {
+      "desktop": "Left nav rail (Chat, Play, Code, Q&A, Profile) with PixelIcon + short label; top bar with search and user menu",
+      "mobile": "Rail becomes bottom bar; side panels become Sheets",
+      "activeItem": "primary (orange)",
+      "inactiveItem": "mutedForeground"
+    },
+    "routes": ["/chat", "/chat/[conversationId]", "/play", "/play/[gameId]", "/code", "/qa", "/u/[username]", "/settings", "auth routes"],
+    "chat": {
+      "desktop": "Three Resizable panes: conversations, thread, details",
+      "mobile": "One pane at a time with Sheet",
+      "messages": "Mono text on flat surfaces; group consecutive messages by author; show edited and deleted states",
+      "reactions": ["thumbs up", "heart", "laugh", "surprised", "sad", "fire"],
+      "reactionStyle": "8x8 or 16x16 pixel sprites, not system emoji",
+      "composer": "Textarea + one primary send button; Enter sends, Shift+Enter newline"
+    },
+    "chess": {
+      "board": "8x8 CSS grid of focusable buttons, not a bare canvas",
+      "squares": { "light": "#242424", "dark": "#3A3A3A", "note": "example palette values" },
+      "highlights": "Orange for last move and selected square; hard-edged dot for legal moves",
+      "pieces": "Custom or properly licensed pixel sprite sheet at integer scale",
+      "sidePanel": "Clocks in display font; move list in ScrollArea (mono); resign/draw as buttons"
+    },
+    "codeAndQA": {
+      "code": "Mono font, theme built from tokens",
+      "questionCard": "PixelFrame with title, tags (PixelBadge), vote count, answer count; accepted answer gets orange marker"
+    },
+    "auth": "Simple centered PixelFrame; onboarding is skippable"
+  },
+  "states": {
+    "loading": "skeleton",
+    "empty": "EmptyState",
+    "error": "inline pixel alert with retry",
+    "offline": "persistent top-bar notice"
+  },
+  "antiPatterns": [
+    "Rounded corners, pills, circular avatars",
+    "Blur shadows, gradients, glass effects, glow",
+    "Grid or blueprint backgrounds, corner brackets",
+    "System emoji or rounded line icons mixed into pixel icons",
+    "Pixel font for paragraphs, chat bodies or code",
+    "Orange as general decoration, or several competing primary buttons",
+    "Forking shadcn behavior instead of re-skinning it",
+    "Scaling pixel art at non-integer factors, or omitting image-rendering: pixelated",
+    "clip-path on focusable elements",
+    "Smooth easing on decorative motion",
+    "Hardcoded hex colors in components"
+  ],
+  "definitionOfDone": [
+    "Only tokens used for color; no stray hex values",
+    "No rounded-* other than rounded-none; no soft shadows",
+    "At most one orange primary action",
+    "Pixel font only on short strings; mono for long text",
+    "Keyboard path works end to end; focus ring visible",
+    "Text contrast at least 4.5:1; no cream text on orange",
+    "Loading, empty, error and offline states exist",
+    "Works at mobile width",
+    "prefers-reduced-motion respected",
+    "Logo shown only at scales where 8 units land on whole pixels (0.5x, 1x, 1.5x, 2x...)"
+  ],
+  "logo": {
+    "style": "Lowercase wordmark, right angles only, 8-unit grid, 8-unit strokes, no curves",
+    "validScales": [0.5, 1, 1.5, 2]
+  }
+}

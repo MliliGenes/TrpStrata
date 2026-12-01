@@ -11,7 +11,7 @@ gi.require_version("Adw", "1")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
-from . import core, layout, styles, widget_fonts  # noqa: E402
+from . import core, layout, styles  # noqa: E402
 
 APP_ID = "io.github.TrpStrata"
 THUMB_W, THUMB_H = 480, 270          # pixels on disk; shown at half size, sharp on HiDPI screens
@@ -263,14 +263,17 @@ class Window(Adw.ApplicationWindow):
         widgets = Adw.PreferencesGroup(title="Desktop widgets",
                                        description="Each widget has its own switch. Arrange cards on the desktop or style them in widgets.css.")
         widgets.add(self.switch_row("Show desktop widgets", "Clock, notes, launchers, file search, quick links, volume, brightness and more", "widgets_enabled"))
-        self.font_keys = list(widget_fonts.PRESETS)
-        self.font_combo = Adw.ComboRow(title="Widget font", subtitle="Doto dotted numerals, clean sans, mono or serif",
-                                      model=Gtk.StringList.new([preset[0] for preset in widget_fonts.PRESETS.values()]))
-        self.font_combo.set_selected(self.font_keys.index(self.config["widget_font"]))
-        self.font_combo.connect("notify::selected", lambda row, _param:
-                                self.save(widget_font=self.font_keys[row.get_selected()])
-                                if not self.syncing_config and row.get_selected() < len(self.font_keys) else None)
-        widgets.add(self.font_combo)
+        self.widget_style_combo = Adw.ComboRow(
+            title="Widget style",
+            subtitle="Choose the visual language for every desktop widget",
+            model=Gtk.StringList.new([label for _name, label in styles.WIDGET_STYLES]),
+        )
+        self.widget_style_combo.set_selected(next(
+            index for index, (name, _label) in enumerate(styles.WIDGET_STYLES)
+            if name == self.config["widget_style"]
+        ))
+        self.widget_style_combo.connect("notify::selected", self.on_widget_style)
+        widgets.add(self.widget_style_combo)
         widgets.add(self.switch_row("Arrange widgets", "Drag inside to move; drag any edge/corner to resize; scroll to scale text", "layout_edit"))
         widgets.add(self.switch_row("Snap to grid", "Align card positions and sizes, with gaps between cells", "layout_grid"))
         self.grid_spins = {}
@@ -284,22 +287,6 @@ class Window(Adw.ApplicationWindow):
             row.add_suffix(spin)
             self.grid_spins[key] = spin
             widgets.add(row)
-        widgets.add(self.switch_row("Frosted widget glass", "Blur the wallpaper behind widgets using the glass style", "widget_blur"))
-        blur_row = Adw.ActionRow(title="Glass blur strength", subtitle="Gaussian blur · 0 = off · 64 = strongest")
-        self.blur_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 64, 1)
-        self.blur_scale.set_digits(0)
-        self.blur_scale.set_round_digits(0)
-        self.blur_scale.set_draw_value(True)
-        self.blur_scale.set_size_request(180, -1)
-        self.blur_scale.set_valign(Gtk.Align.CENTER)
-        self.blur_scale.set_tooltip_text("Gaussian blur strength in wallpaper pixels")
-        self.blur_scale.set_value(self.config["widget_blur_radius"])
-        self.blur_scale.set_sensitive(self.config["widget_blur"])
-        self.blur_scale.connect("value-changed", lambda scale: self.save(widget_blur_radius=round(scale.get_value())))
-        self.switches["widget_blur"].connect("notify::active", lambda switch, _param:
-                                           self.blur_scale.set_sensitive(switch.get_active()))
-        blur_row.add_suffix(self.blur_scale)
-        widgets.add(blur_row)
         self.widget_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         widgets.add(self.widget_rows)
         self.load_widget_rows()
@@ -637,10 +624,12 @@ class Window(Adw.ApplicationWindow):
         try:
             for mode, button in self.mode_buttons.items():
                 button.set_active(self.config["mode"] == mode)
+            self.widget_style_combo.set_selected(next(
+                index for index, (name, _label) in enumerate(styles.WIDGET_STYLES)
+                if name == self.config["widget_style"]
+            ))
             for key, switch in self.switches.items():
                 switch.set_active(self.config[key])
-            self.blur_scale.set_value(self.config["widget_blur_radius"])
-            self.font_combo.set_selected(self.font_keys.index(self.config["widget_font"]))
             for key, spin in self.grid_spins.items():
                 spin.set_value(self.config[key])
             for key, entry in self.logtime_entries.items():
@@ -788,6 +777,11 @@ class Window(Adw.ApplicationWindow):
         self.config = core.save_config(**changes)
         if recolour:
             self.run(lambda: core.apply_theme() or True)
+
+    def on_widget_style(self, row, _property):
+        index = row.get_selected()
+        if 0 <= index < len(styles.WIDGET_STYLES):
+            self.save(widget_style=styles.WIDGET_STYLES[index][0])
 
     def on_mode(self, button, mode):
         if button.get_active() and self.config["mode"] != mode:

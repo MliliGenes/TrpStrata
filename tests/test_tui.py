@@ -33,6 +33,7 @@ class TerminalBackendTests(unittest.TestCase):
         self.assertEqual(media.label, "Now playing")
         self.assertEqual(media.value, "On")
         self.assertTrue(any(row.setting == "layout_edit" for row in rows))
+        self.assertTrue(any(row.setting == "widget_style" for row in rows))
         for key in ("layout_grid", "layout_grid_size", "layout_grid_gap"):
             self.assertTrue(any(row.setting == key for row in rows))
 

@@ -6,10 +6,34 @@ import unittest
 from unittest.mock import patch
 
 from trp_strata import palette
+from trp_strata import color_extraction
 from trp_strata.color_extraction import from_oklab, to_oklab, select, clusters
 
 
 class PaletteTests(unittest.TestCase):
+    def test_gtk_adapter_exports_new_roles_and_safe_widget_tokens(self):
+        theme = color_extraction.build_theme(
+            [(17 / 255, 17 / 255, 17 / 255)] * 90
+            + [(243 / 255, 239 / 255, 230 / 255)] * 10)
+        with patch.object(palette, "theme_from_image", return_value=theme):
+            adapted = palette.from_image("unused.png")
+
+        for mode, colors in theme["schemes"].items():
+            output = adapted[mode]
+            for role in palette.GTK_COLOR_ROLES:
+                self.assertEqual(output[role], colors[role], (mode, role))
+            self.assertEqual(output["muted"], colors["muted_fg_color"])
+            self.assertEqual(output["border"], colors["headerbar_border_color"])
+            self.assertNotEqual(output["muted"], output["border"])
+            self.assertGreaterEqual(palette.contrast(output["ansi"][0], output["paper"]), 3.0)
+            self.assertGreaterEqual(palette.contrast(output["ansi"][8], output["paper"]), 3.0)
+            self.assertNotEqual(output["ansi"][0], output["paper"])
+
+        css = palette.gtk_css(adapted["dark"], True, False)
+        for role in ("accent_bg_color", "accent_fg_color", "card_bg_color",
+                     "headerbar_border_color", "muted_fg_color", "hover_bg_color"):
+            self.assertIn(f"@define-color {role} {theme['schemes']['dark'][role]};", css)
+
     def test_perceptual_conversion_roundtrip(self):
         for rgb in ((0, 0, 0), (1, 1, 1), (1, 0, 0), (0, 1, 0), (0, 0, 1), (.3, .5, .8)):
             for actual, expected in zip(from_oklab(to_oklab(rgb)), rgb):

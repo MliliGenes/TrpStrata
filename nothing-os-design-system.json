@@ -1,0 +1,165 @@
+{
+  "name": "Nothing OS Design System (inspired)",
+  "version": "1.0.0",
+  "description": "A monochrome, dot-matrix, red-accent design language inspired by Nothing OS. Black and white first, one red accent, mono caps labels, round shapes, transparent and industrial details.",
+  "disclaimer": "Independent interpretation of the publicly visible Nothing OS style, not official Nothing assets. Ndot, NType and Lettera Mono are proprietary or restricted; open fallbacks are listed.",
+  "principles": [
+    "Monochrome first: black, white and a ladder of grays carry the whole UI",
+    "Red (#D71921) is the only accent: one signal per screen (alert, record, active glyph, primary dot)",
+    "Dot-matrix is the signature: dotted displays, dotted dividers, dotted progress",
+    "Mono, all-caps, small labels for data and metadata; dot-matrix display type for big numbers",
+    "Industrial honesty: show the machine (values, units, status) rather than hiding it",
+    "Generous negative space and large rounded containers; widgets feel like physical modules",
+    "Flat surfaces with thin 1px hairlines; no gradients, no colorful tints, minimal shadow",
+    "Sound and haptics are part of the language; motion is snappy and mechanical"
+  ],
+  "themes": {
+    "dark": {
+      "default": true,
+      "color": {
+        "background": "#000000",
+        "surface": "#0D0D0D",
+        "surfaceRaised": "#161616",
+        "surfaceHigh": "#202020",
+        "border": "#2A2A2A",
+        "borderStrong": "#4A4A4A",
+        "textPrimary": "#FFFFFF",
+        "textSecondary": "#9A9A9A",
+        "textDisabled": "#5C5C5C",
+        "accent": "#D71921",
+        "onAccent": "#FFFFFF",
+        "dotOn": "#FFFFFF",
+        "dotOff": "#2A2A2A",
+        "success": "#4FBF6B",
+        "warning": "#E3B341",
+        "danger": "#D71921"
+      }
+    },
+    "light": {
+      "default": false,
+      "color": {
+        "background": "#F2F2F2",
+        "surface": "#FFFFFF",
+        "surfaceRaised": "#FAFAFA",
+        "surfaceHigh": "#E8E8E8",
+        "border": "#D9D9D9",
+        "borderStrong": "#9A9A9A",
+        "textPrimary": "#000000",
+        "textSecondary": "#6B6B6B",
+        "textDisabled": "#A8A8A8",
+        "accent": "#D71921",
+        "onAccent": "#FFFFFF",
+        "dotOn": "#000000",
+        "dotOff": "#D0D0D0",
+        "success": "#2E9E4F",
+        "warning": "#B88A12",
+        "danger": "#D71921"
+      }
+    }
+  },
+  "typography": {
+    "display": {
+      "family": "Ndot 57",
+      "openFallback": "Doto (Google Fonts), then monospace",
+      "usage": ["clock", "big numerals", "hero stats"],
+      "case": "as authored",
+      "sizes": { "hero": "96px", "large": "64px", "medium": "40px" }
+    },
+    "heading": {
+      "family": "NType 82",
+      "openFallback": "Space Grotesk, then system-ui",
+      "usage": ["screen titles", "section titles"],
+      "sizes": { "h1": "32px/36px", "h2": "24px/28px", "h3": "18px/24px" }
+    },
+    "label": {
+      "family": "Lettera Mono",
+      "openFallback": "Space Mono or JetBrains Mono",
+      "usage": ["metadata", "units", "tags", "buttons", "captions"],
+      "case": "UPPERCASE",
+      "letterSpacing": "0.08em",
+      "sizes": { "label": "12px/16px", "caption": "10px/12px" }
+    },
+    "body": {
+      "family": "NType 82",
+      "openFallback": "Inter or system-ui",
+      "sizes": { "large": "17px/24px", "default": "15px/22px", "small": "13px/18px" }
+    }
+  },
+  "shape": {
+    "radius": { "xs": "8px", "sm": "16px", "md": "24px", "lg": "32px", "pill": "9999px", "circle": "50%" },
+    "rule": "Cards and widgets use 24 to 32px; controls are pills or circles; hairline borders instead of shadows"
+  },
+  "spacing": {
+    "unit": "4px",
+    "scale": [4, 8, 12, 16, 24, 32, 48, 64],
+    "screenMargin": "20px",
+    "cardPadding": "20px"
+  },
+  "border": {
+    "hairline": "1px",
+    "strong": "2px",
+    "dotted": "1px dotted var(--border-strong)"
+  },
+  "elevation": {
+    "default": "none; separation by surface step and hairline",
+    "overlay": "0 8px 32px rgba(0,0,0,0.6) on dark only for sheets and menus"
+  },
+  "dotMatrix": {
+    "dotSize": "4px",
+    "pitch": "8px",
+    "uses": ["background texture on hero widgets at 6% opacity", "dotted progress", "dotted dividers", "glyph-style notification lights"],
+    "rule": "Texture is allowed only inside widgets, never as a full-screen wallpaper pattern"
+  },
+  "motion": {
+    "feel": "snappy, mechanical, slightly overshoot-free",
+    "duration": { "fast": "120ms", "base": "200ms", "slow": "320ms" },
+    "easing": { "standard": "cubic-bezier(0.3, 0, 0, 1)", "exit": "cubic-bezier(0.4, 0, 1, 1)" },
+    "signature": "Numbers and dots update in discrete steps (step-end or steps(n)), like a flipping display",
+    "reducedMotion": "Replace transitions with instant state changes"
+  },
+  "components": {
+    "button": {
+      "primary": "pill, height 48px, bg textPrimary, text background, mono caps label",
+      "accent": "pill, bg accent, text onAccent; used for the single critical action",
+      "secondary": "pill, transparent, 1px borderStrong, text textPrimary",
+      "ghost": "text only, mono caps, textSecondary"
+    },
+    "iconButton": "Circle 48px, surfaceRaised, 1px border, 24px stroke icon with 1.5px line",
+    "card": "surface, radius 28px, padding 20px, 1px border",
+    "widget": "Square or 2:1 module, radius 28px, dotted texture allowed, big Ndot number plus mono caps label",
+    "toggle": "Pill 52x32, off: surfaceHigh with dotOff thumb, on: textPrimary track with background thumb (accent only for record or alert toggles)",
+    "slider": "2px track, circular 20px thumb, optional dotted track",
+    "input": "radius 16px, surfaceRaised, 1px border, focus: 2px textPrimary border (no color glow)",
+    "list": "Rows 64px, hairline dividers, mono caps overline, chevron replaced by small dot",
+    "progress": "Row of dots, filled dots in dotOn, remaining in dotOff",
+    "toast": "Pill, background inverse, mono caps, auto-dismiss 3s",
+    "navigation": "Bottom bar with 4 to 5 circle icon targets, active one filled textPrimary with inverse icon"
+  },
+  "iconography": {
+    "style": "Outline, 1.5px stroke, square caps, no fills except active state, monoline",
+    "size": "24px",
+    "glyphLights": "Small dot patterns represent notifications and status"
+  },
+  "accessibility": {
+    "contrast": "White on black and black on white exceed 7:1; red on black is about 4.5:1 so use red for graphics and large text, not small body copy",
+    "touchTarget": "48px minimum",
+    "color": "Never rely on red alone; pair with an icon or label"
+  },
+  "antiPatterns": [
+    "Adding a second accent color",
+    "Gradients, glassmorphism, colorful tints",
+    "Dot-matrix font for paragraphs or small text",
+    "Full-screen dotted wallpapers behind content",
+    "Drop shadows on cards in dark mode",
+    "Sentence-case mono labels",
+    "Heavy filled icons mixed with outline icons"
+  ],
+  "definitionOfDone": [
+    "Only monochrome plus at most one red element per screen",
+    "Display numerals use the dot-matrix face; labels are mono caps",
+    "Radius and hairline rules respected",
+    "Contrast verified, red not used for small text",
+    "Touch targets at least 48px",
+    "Reduced motion handled"
+  ]
+}

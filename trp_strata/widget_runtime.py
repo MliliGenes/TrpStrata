@@ -17,7 +17,6 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 from . import core, layout, storage, styles, widget_fonts  # noqa: E402
 from .components import Column  # noqa: E402
 from .gtk_renderer import Renderer  # noqa: E402
-from .glass import WallpaperGlass  # noqa: E402
 from .widget_engine import WidgetEngine, Context  # noqa: E402
 from .gtk_widget_styles import validate_tree  # noqa: E402
 from .widget_utilities import stylesheet as utility_stylesheet  # noqa: E402
@@ -89,7 +88,6 @@ class DesktopWidgets:
         self.drag_timer = 0
         self.edit_mode = None
         self.scale_provider = None
-        self.backdrop = WallpaperGlass()
         self.drawn_widgets = set()
         self.config = core.load_config()
         self.window = Gtk.Window(title="trpStrata widgets")
@@ -111,7 +109,6 @@ class DesktopWidgets:
         self.window.set_app_paintable(True)
         self.canvas = Gtk.Fixed()
         self.canvas.set_name("desktop-layout")
-        self.canvas.connect("draw", self.draw_grid)
         self.window.add(self.canvas)
         self.canvas.show()
         screen = self.window.get_screen()
@@ -145,19 +142,55 @@ class DesktopWidgets:
                    "@define-color ws_ansi_green #8BD49C; @define-color ws_ansi_yellow #F2C879; " \
                    "@define-color ws_ansi_blue #91B9FF; @define-color ws_ansi_magenta #E39BD4; " \
                    "@define-color ws_ansi_cyan #80D4D4; @define-color ws_ansi_white #F4F5F7; " \
-                   "@define-color ws_ansi_bright_black #BAC0CE; @define-color ws_ansi_bright_red #FF9AAA; " \
-                   "@define-color ws_ansi_bright_green #B4E7BE; @define-color ws_ansi_bright_yellow #F8DDA4; " \
-                   "@define-color ws_ansi_bright_blue #A3C8FF; @define-color ws_ansi_bright_magenta #F0BCE4; " \
-                   "@define-color ws_ansi_bright_cyan #A8E8E8; @define-color ws_ansi_bright_white #FFFFFF;\n"
+                    "@define-color ws_ansi_bright_black #BAC0CE; @define-color ws_ansi_bright_red #FF9AAA; " \
+                    "@define-color ws_ansi_bright_green #B4E7BE; @define-color ws_ansi_bright_yellow #F8DDA4; " \
+                    "@define-color ws_ansi_bright_blue #A3C8FF; @define-color ws_ansi_bright_magenta #F0BCE4; " \
+                    "@define-color ws_ansi_bright_cyan #A8E8E8; @define-color ws_ansi_bright_white #FFFFFF;\n" \
+                    "@define-color accent_color @ws_accent_text; " \
+                    "@define-color accent_bg_color @ws_accent; " \
+                    "@define-color accent_fg_color @ws_on_accent; " \
+                    "@define-color destructive_color @ws_ansi_red; " \
+                    "@define-color destructive_bg_color @ws_ansi_red; " \
+                    "@define-color destructive_fg_color #FFFFFF; " \
+                    "@define-color success_color @ws_ansi_green; " \
+                    "@define-color success_bg_color @ws_ansi_green; " \
+                    "@define-color success_fg_color #111111; " \
+                    "@define-color warning_color @ws_ansi_yellow; " \
+                    "@define-color warning_bg_color @ws_ansi_yellow; " \
+                    "@define-color warning_fg_color #111111; " \
+                    "@define-color error_color @ws_ansi_red; " \
+                    "@define-color error_bg_color @ws_ansi_red; " \
+                    "@define-color error_fg_color #FFFFFF; " \
+                    "@define-color window_bg_color @ws_paper; " \
+                    "@define-color window_fg_color @ws_ink; " \
+                    "@define-color view_bg_color @ws_paper2; " \
+                    "@define-color view_fg_color @ws_ink; " \
+                    "@define-color headerbar_bg_color @ws_paper2; " \
+                    "@define-color headerbar_fg_color @ws_ink; " \
+                    "@define-color headerbar_border_color @ws_muted; " \
+                    "@define-color card_bg_color @ws_sheet; " \
+                    "@define-color card_fg_color @ws_ink; " \
+                    "@define-color popover_bg_color @ws_sheet; " \
+                    "@define-color popover_fg_color @ws_ink; " \
+                    "@define-color dialog_bg_color @ws_sheet; " \
+                    "@define-color dialog_fg_color @ws_ink; " \
+                    "@define-color sidebar_bg_color @ws_paper2; " \
+                    "@define-color sidebar_fg_color @ws_ink; " \
+                    "@define-color muted_fg_color @ws_muted; " \
+                    "@define-color hover_bg_color @ws_paper2; " \
+                     "@define-color shade_color @ws_shadow; " \
+                     "@define-color scrollbar_outline_color @ws_muted;\n"
+        widget_css = styles.widget_stylesheet(self.config.get("widget_style", "nook"),
+                                              core.effective_mode(self.config))
         try:
             theme = Path(core.THEME_CSS).read_text() if Path(core.THEME_CSS).exists() else ""
             custom = Path(core.WIDGETS_CSS).read_text() if Path(core.WIDGETS_CSS).exists() else ""
             colors = styles.DIRECTORY.joinpath("colors.css").read_text()
-            font_css = widget_fonts.css(self.config["widget_font"])
+            font_css = widget_fonts.css()
             provider.load_from_data((fallback + theme + colors + styles.DIRECTORY.joinpath("widgets.css").read_text()
-                                     + font_css).encode())
+                                     + font_css + widget_css).encode())
             utility_provider = Gtk.CssProvider()
-            utility_provider.load_from_data((utility_stylesheet() + widget_fonts.utility_css(self.config["widget_font"])).encode())
+            utility_provider.load_from_data((utility_stylesheet() + widget_fonts.utility_css()).encode())
             custom_provider = Gtk.CssProvider()
             custom_provider.load_from_data(custom.encode())
         except (OSError, GLib.Error) as error:
@@ -166,9 +199,9 @@ class DesktopWidgets:
                 provider = Gtk.CssProvider()
                 provider.load_from_data((fallback + styles.DIRECTORY.joinpath("colors.css").read_text()
                                          + styles.DIRECTORY.joinpath("widgets.css").read_text()
-                                         + widget_fonts.css(self.config["widget_font"])).encode())
+                                         + widget_fonts.css() + widget_css).encode())
                 utility_provider = Gtk.CssProvider()
-                utility_provider.load_from_data((utility_stylesheet() + widget_fonts.utility_css(self.config["widget_font"])).encode())
+                utility_provider.load_from_data((utility_stylesheet() + widget_fonts.utility_css()).encode())
                 custom_provider = Gtk.CssProvider()
             else:
                 provider = None
@@ -185,42 +218,7 @@ class DesktopWidgets:
                 if previous is not None:
                     Gtk.StyleContext.remove_provider_for_screen(screen, previous)
                 setattr(self, attribute, replacement)
-        self.refresh_backdrop()
         self.update()
-
-    def refresh_backdrop(self):
-        state = core.load_state()
-        screen = self.window.get_screen()
-        width, height = screen.get_width(), screen.get_height()
-        if self.area is not None:
-            width, height = max(width, self.area[0] + self.area[2]), max(height, self.area[1] + self.area[3])
-        radius = self.config["widget_blur_radius"] if self.config["widget_blur"] else 0
-        ready = self.backdrop.load(state.get("still"), width, height, radius)
-        style = self.window.get_style_context()
-        (style.add_class if ready else style.remove_class)("glass-ready")
-        self.canvas.queue_draw()
-
-    def draw_glass(self, name, widget, context):
-        frame = self.frames.get(name)
-        if widget.get_style_context().has_class("no-blur"):
-            return False
-        if frame is not None and frame.container is not None and self.area is not None:
-            x, y = self.canvas.child_get(frame.container, "x", "y")
-            return self.backdrop.draw(widget, context, self.area[0] + x, self.area[1] + y)
-        return False
-
-    def draw_grid(self, canvas, cr):
-        if not self.edit_mode or not self.config["layout_grid"]:
-            return False
-        gap = self.config["layout_grid_gap"]
-        pitch = self.config["layout_grid_size"] + gap
-        color = self.window.get_style_context().get_color(Gtk.StateFlags.NORMAL)
-        cr.set_source_rgba(color.red, color.green, color.blue, .22)
-        for x in range(gap, canvas.get_allocated_width(), pitch):
-            for y in range(gap, canvas.get_allocated_height(), pitch):
-                cr.rectangle(x, y, 2, 2)
-        cr.fill()
-        return False
 
     def queue_geometry(self, *_args):
         # GTK resolves inherited font/CSS sizes lazily. Remeasure after style changes
@@ -409,7 +407,6 @@ class DesktopWidgets:
         if widget.get_parent() is None:
             frame.overlay.add(widget)
         if widget not in self.drawn_widgets:
-            widget.connect("draw", lambda current, context: self.draw_glass(name, current, context))
             widget.connect("style-updated", self.queue_geometry)
             self.drawn_widgets.add(widget)
             widget.connect("destroy", lambda current: self.drawn_widgets.discard(current))
@@ -618,7 +615,6 @@ class DesktopWidgets:
                 self.canvas.set_size_request(area.width, area.height)
                 self.window.resize(area.width, area.height)
                 self.window.move(area.x, area.y)
-                self.refresh_backdrop()
             for frame in self.frames.values():
                 if frame.renderer.root is None or not frame.renderer.visible:
                     continue
@@ -697,7 +693,6 @@ class DesktopWidgets:
         self.engine.close()
         for frame in self.frames.values():
             frame.renderer.close()
-        self.backdrop.clear()
         if self.scale_provider:
             Gtk.StyleContext.remove_provider_for_screen(self.window.get_screen(), self.scale_provider)
         self.window.destroy()

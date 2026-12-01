@@ -20,8 +20,9 @@ class Controller(PollingController):
         ctx.set_state(title=metadata.get("xesam:title") or ("Unknown track" if player else "Nothing playing"),
                       artist=artist, album=album, show_artist=bool(artist), show_album=bool(album), artwork=artwork,
                       status=error or (f"{source} · {status}" if status else source),
-                      controls=[{"id": method, "icon": icon, "label": label,
-                                 "enabled": not busy and can_control(player, method)}
+                       controls=[{"id": method, "icon": icon, "label": label,
+                                  "primary": method == "PlayPause",
+                                  "enabled": not busy and can_control(player, method)}
                                 for method, icon, label in (("Previous", "backward-step", "Previous"),
                                     ("PlayPause", "pause" if status == "Playing" else "play",
                                      "Pause" if status == "Playing" else "Play"), ("Next", "forward-step", "Next"))])

@@ -45,10 +45,10 @@ class SettingsTests(unittest.TestCase):
     def test_invalid_changes_never_replace_saved_preferences(self):
         settings.save_config(mode="dark")
         before = Path(self.file).read_text()
-        for key, value in (("mode", "night"), ("glass", "maybe"), ("rotate_hours", "nan"),
+        for key, value in (("mode", "night"), ("widget_style", "windows"), ("glass", "maybe"), ("rotate_hours", "nan"),
                            ("rotate_hours", float("inf")), ("light_from", 24), ("light_from", True),
                            ("awake_interval", 0), ("clock_top", -1), ("clock_format", ""),
-                           ("awake_method", "invalid"), ("widget_blur_radius", 65), ("widget_blur", "maybe"),
+                           ("awake_method", "invalid"),
                            ("layout_grid_size", 7), ("layout_grid_size", 129), ("layout_grid_gap", -1),
                            ("layout_grid_gap", 65), ("layout_grid_size", True), ("typo", 1), ("folder", "/missing/ws-test-folder")):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
@@ -72,6 +72,28 @@ class SettingsTests(unittest.TestCase):
         Path(self.file).write_text('{"awake_method": "key"}')
         self.assertEqual(settings.load_config()["awake_method"], "mouse")
         self.assertEqual(settings.validate("awake_method", "inhibit"), "inhibit")
+
+    def test_legacy_widget_style_preferences_are_ignored(self):
+        Path(self.file).write_text(json.dumps({"widget_font": "sans", "widget_blur": True,
+                                               "widget_blur_radius": 48}))
+        config = settings.load_config()
+        self.assertNotIn("widget_font", config)
+        self.assertNotIn("widget_blur", config)
+        self.assertNotIn("widget_blur_radius", config)
+
+    def test_widget_fonts_are_bundled_and_nook_typography_remains_the_default(self):
+        from trp_strata import widget_fonts
+        self.assertEqual({path.name for path in widget_fonts.FONT_FILES},
+                         {"PixelifySans.ttf", "JetBrainsMono.ttf", "Doto.ttf",
+                          "IBMPlexSans.ttf", "IBMPlexMono.ttf"})
+        self.assertIn('"JetBrains Mono"', widget_fonts.css())
+        self.assertIn('"Pixelify Sans"', widget_fonts.css())
+        self.assertIn('"JetBrains Mono"', widget_fonts.utility_css())
+
+    def test_widget_style_settings_validate_and_default_to_nook(self):
+        self.assertEqual(settings.load_config()["widget_style"], "nook")
+        for style in ("nook", "nothing", "google", "apple"):
+            self.assertEqual(settings.validate("widget_style", style), style)
 
     def test_day_and_overnight_schedules(self):
         for hour, start, end, expected in ((7, 7, 19, True), (19, 7, 19, False),
@@ -105,6 +127,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_cli("config", "get", "glass").strip(), "true")
         self.run_cli("config", "set", "clock_format", "%H:%M:%S")
         self.assertEqual(self.run_cli("config", "get", "clock_format").strip(), "%H:%M:%S")
+        self.run_cli("config", "set", "widget_style", "google")
+        self.assertEqual(self.run_cli("config", "get", "widget_style").strip(), "google")
         self.run_cli("config", "set", "spotlight_folders", json.dumps([self.temp.name]))
         self.assertEqual(json.loads(self.run_cli("config", "get", "spotlight_folders")), [self.temp.name])
         self.run_cli("clock", "off")

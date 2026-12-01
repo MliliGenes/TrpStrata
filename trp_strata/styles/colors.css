@@ -11,15 +11,21 @@
  */
 
 /* Semantic colours --------------------------------------------------------- */
-@define-color color_background @ws_paper;
-@define-color color_background_alt @ws_paper2;
-@define-color color_surface @ws_sheet;
-@define-color color_text @ws_ink;
-@define-color color_text_muted @ws_muted;
-@define-color color_accent @ws_accent;
-@define-color color_accent_text @ws_accent_text;
-@define-color color_on_accent @ws_on_accent;
-@define-color color_shadow @ws_shadow;
+@define-color color_background @window_bg_color;
+@define-color color_background_alt @headerbar_bg_color;
+@define-color color_surface @card_bg_color;
+@define-color color_surface_hover @hover_bg_color;
+@define-color color_border @headerbar_border_color;
+@define-color color_text @window_fg_color;
+@define-color color_text_muted @muted_fg_color;
+@define-color color_accent @accent_bg_color;
+@define-color color_accent_text @accent_color;
+@define-color color_on_accent @accent_fg_color;
+@define-color color_destructive @destructive_color;
+@define-color color_success @success_color;
+@define-color color_warning @warning_color;
+@define-color color_error @error_color;
+@define-color color_shadow @shade_color;
 
 /* ANSI palette ------------------------------------------------------------- */
 @define-color color_black @ws_ansi_black;
@@ -49,11 +55,17 @@
 .trpstrata-swatch-background { background-color: @color_background; }
 .trpstrata-swatch-background-alt { background-color: @color_background_alt; }
 .trpstrata-swatch-surface { background-color: @color_surface; }
+.trpstrata-swatch-surface-hover { background-color: @color_surface_hover; }
+.trpstrata-swatch-border { background-color: @color_border; }
 .trpstrata-swatch-text { background-color: @color_text; }
 .trpstrata-swatch-text-muted { background-color: @color_text_muted; }
 .trpstrata-swatch-accent { background-color: @color_accent; }
 .trpstrata-swatch-accent-text { background-color: @color_accent_text; }
 .trpstrata-swatch-on-accent { background-color: @color_on_accent; }
+.trpstrata-swatch-destructive { background-color: @color_destructive; }
+.trpstrata-swatch-success { background-color: @color_success; }
+.trpstrata-swatch-warning { background-color: @color_warning; }
+.trpstrata-swatch-error { background-color: @color_error; }
 .trpstrata-swatch-shadow { background-color: @color_shadow; }
 .trpstrata-swatch-black { background-color: @color_black; }
 .trpstrata-swatch-red { background-color: @color_red; }

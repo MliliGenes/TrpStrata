@@ -7,7 +7,7 @@ Pick a wallpaper and your whole desktop takes its colours.
 - **Wallpapers:** pictures or looping videos, chosen from a folder of yours, with an optional new one every few hours.
 - **Colours:** apps, GNOME Terminal and the lock screen are recoloured to match, in light, dark, or auto (light by day, dark at night).
 - **One click back:** *Restore original look* puts every setting back the way it was.
-- **Desktop widgets:** independently controlled clock, calendar, system and notes cards, with drag/resize and live CSS.
+- **Desktop widgets:** independently controlled clock, calendar, system and notes cards, with drag/resize, four selectable styles and live CSS.
 - **Spotlight-style search:** open apps, files and folders from a global shortcut, with fuzzy matching and background indexing.
 - **Terminal control:** inspect and change preferences with `trpstrata config`.
 
@@ -168,6 +168,9 @@ together and tiny colour specks do not dominate the accent. Muted wallpapers ret
 softer accents, transparent pixels are filtered out, and generated light/dark text
 colours are checked against their theme surfaces. Run `trpstrata apply` to refresh
 an existing cached palette after upgrading; no wallpaper reselection is needed.
+
+The full deterministic extractor API, tuning options, exporters and old-vs-new
+comparison tool are documented in [Wallpaper color themes](docs/color-extraction.md).
 
 ### Folder icons, top bar and dock colours
 
@@ -396,20 +399,13 @@ Logtime, Cleaner, Now playing, Launcher, File search, Quick links, Volume and
 Brightness** cards. Each has its own on/off switch in the graphical control panel
 and TUI, including custom widgets added to the layout.
 
-Widgets use a shadcn-inspired neutral hierarchy: restrained, theme-coloured surfaces,
-quiet borders, compact controls and clear typography. Colours follow the wallpaper
-palette and light/dark mode; accent colour is reserved for primary actions, focus
-rings, selected dates and progress. Set
-`class_name` to `light`, `red`, `transparent`, or `glass` in a layout entry to choose
-a different surface (`red` now uses your theme accent).
-Choose **Widgets → Widget font** for Sans, Dotted, Mono or Serif typography, updated
-live. Sans is the default; Dotted uses bundled open-source **Doto**, a Nothing-style
-alternative, with readable sans-serif labels. No font installation is needed. The TUI
-offers the same setting, or use `trpstrata config set widget_font mono` from the CLI.
-Toggle **Frosted widget glass** in the GUI/TUI to control its blur,
-or use `trpstrata config set widget_blur false`. Adjust strength with
-`trpstrata config set widget_blur_radius 24` (0–64). The Gaussian blur is sampled from the wallpaper;
-videos use their poster frame. It does not require a compositor extension.
+Widgets use the Nook pixel design: opaque wallpaper-derived surfaces, square 2px
+borders, hard 4px shadows, an 8px spacing rhythm, and the extracted accent for focus,
+selected dates, actions and segmented progress. Pixelify Sans is used for short display
+text; JetBrains Mono handles body text and statuses. Both fonts are bundled under the
+SIL Open Font License and registered only for trpStrata. Widget cards do not use
+wallpaper blur, gradients, rounded corners or soft shadows. Existing saved positions,
+custom widget packages and personal `widgets.css` overrides remain supported.
 
 ```sh
 trpstrata layout edit        # drag inside to move; resize any edge/corner; scroll to scale text
@@ -452,10 +448,10 @@ Prefer not to write CSS? Use Tailwind-like utilities in a view's `class_name`:
 `"p-4 gap-3 bg-surface rounded-xl"` or `"text-2xl font-bold text-accent"`.
 Outer cards accept utilities in their `layout.json` entry's `class_name` too.
 See the [utility class guide](docs/widget-utilities.md) for the predefined set and examples.
-All twelve built-ins use only predefined utilities, without widget-specific class names.
-The real class catalogue lives in
+Built-in views combine standard spacing/layout utilities with `nook-*` presentation
+classes. The Nook rules and generic utility catalogue live in
 [`trp_strata/styles/widgets.css`](trp_strata/styles/widgets.css); `-em-` utilities preserve
-card scaling and `font-display` follows the selected font preset.
+card scaling; `font-body` and `font-display` map to JetBrains Mono and Pixelify Sans.
 
 GTK CSS remains available. Structured widget views add grids, spacing, sizing,
 padding, state bindings, and named event handlers. Start an editable widget package:
@@ -501,10 +497,9 @@ It restores your original look first, then removes the app.
 | `trp_strata/tui.py` | Interactive curses terminal controls; actions reuse the CLI in background processes. |
 | `trp_strata/media.py` | Shared image/video discovery without GTK imports. |
 | `trp_strata/settings.py`, `storage.py`, `cli.py` | Validated preferences, atomic persistence, shared locking and terminal commands; configuration inspection needs no GTK. |
-| `trp_strata/widgets/`, `styles/` | Clock, calendar, system and notes components, macOS-inspired card CSS and live user overrides. |
+| `trp_strata/widget_packages/`, `styles/` | Twelve Nook-styled built-in widgets, square pixel CSS and live user overrides. |
 | `trp_strata/components.py`, `gtk_renderer.py`, `widget_runtime.py`, `layout.py` | Component rendering, a shared desktop canvas, custom-widget loading, live drag/resize, and persisted layout. |
 | `trp_strata/awake.py` | Optional XTEST pointer round trips while keep-awake is active. |
-| `trp_strata/glass.py` | Cached wallpaper softening and CSS-shaped glass backdrops for the cards. |
 
 Preferences and generated colours live in `~/.config/trpstrata`. On machines with
 goinfre, installed code/wallpapers, previews/logs and downloaded themes live under

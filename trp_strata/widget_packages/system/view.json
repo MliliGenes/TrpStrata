@@ -1,18 +1,24 @@
 {
   "version": 1,
   "view": {
-    "type": "Column", "class_name": "gap-3.5",
+    "type": "Column",
+    "class_name": "gap-3 nook-system",
     "children": [
-      {"type": "Text", "text": "SYSTEM", "class_name": "text-em-0.72 font-semibold tracking-widest text-muted self-start text-left"},
+      {"type": "Text", "text": "SYSTEM", "class_name": "nook-heading"},
       {"repeat": {"$bind": "state.metrics"}, "key": "id", "template": {
-        "type": "Column", "class_name": "gap-1.5",
+        "type": "Column", "class_name": "gap-1 nook-metric",
         "children": [
           {"type": "Row", "class_name": "gap-2", "children": [
-            {"type": "Text", "text": {"$bind": "item.id"}, "class_name": "text-em-0.78 font-medium text-muted red:text-on-accent/76 self-start text-left grow"},
-            {"type": "Text", "text": {"$bind": "item.text"}, "class_name": "text-em-1.35 font-medium font-display tracking-tight text-primary red:text-on-accent", "key": "value"}
+            {"type": "Text", "text": {"$bind": "item.id"}, "class_name": "nook-eyebrow grow"},
+            {"type": "Text", "text": {"$bind": "item.text"}, "class_name": "metric-value nook-number", "key": "value"}
           ]},
-          {"type": "Progress", "value": {"$bind": "item.value"}, "visible": {"$bind": "item.available"},
-           "class_name": "trough:min-h-em-0.35 trough:bg-primary/10 trough:border-0 trough:rounded-full trough:shadow-none progress:min-h-em-0.35 progress:bg-accent progress:border-0 progress:rounded-full progress:shadow-none red:trough:bg-on-accent/18 red:progress:bg-on-accent"}
+          {"type": "Row", "class_name": "gap-1 nook-meter", "children": [
+            {"repeat": {"$bind": "item.segments"}, "key": "id", "template": {
+              "type": "Text", "text": " ",
+              "class_name": ["nook-segment grow", {"nook-segment-filled": {"$bind": "item.filled"}}]
+            }}
+          ]},
+          {"type": "Text", "text": "Waiting for a sample", "visible": {"$bind": "item.waiting"}, "class_name": "nook-status"}
         ]
       }}
     ]

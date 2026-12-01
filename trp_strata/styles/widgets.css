@@ -1,20 +1,16 @@
-/* shadcn-inspired desktop widgets adapted to GTK and the wallpaper palette.
-   Neutral surfaces carry hierarchy, borders stay quiet, and the accent is reserved
-   for primary actions, focus rings, selected dates and progress.
-   Optional layout classes: light, red, transparent, glass.
-   The WIDGET UTILITY CATALOGUE below is the real, readable class reference used
-   by built-in views (like a GTK-native tailwind.css). Native layout-only classes
-   are listed in its comment; GTK handles their spacing/grid/alignment in Python.
-   Personal overrides belong in ~/.config/trpstrata/widgets.css.
-   Widget-specific selectors in the older sections are compatibility fallbacks
-   for personal/legacy views; current built-in views emit only utility classes.
-   Shared desktop/card/GTK framework selectors still supply native defaults. */
-@define-color ws_tile_dark @ws_paper;
-@define-color ws_tile_light @ws_ink;
-@define-color ws_tile_red @ws_accent;
-@define-color ws_tile_red_hover mix(@ws_accent, @ws_accent_text, 0.2);
-@define-color ws_tile_muted @ws_muted;
-@define-color ws_tile_light_muted @ws_muted;
+/* Nook geometry with colours from the active wallpaper palette. */
+@define-color nook_background @window_bg_color;
+@define-color nook_foreground @window_fg_color;
+@define-color nook_card @card_bg_color;
+@define-color nook_muted @hover_bg_color;
+@define-color nook_muted_foreground @muted_fg_color;
+@define-color nook_primary @accent_bg_color;
+@define-color nook_primary_foreground @accent_fg_color;
+@define-color nook_secondary @view_bg_color;
+@define-color nook_accent @hover_bg_color;
+@define-color nook_destructive @destructive_bg_color;
+@define-color nook_border @headerbar_border_color;
+@define-color nook_shadow @shade_color;
 
 window#ws-desktop-widgets,
 window#ws-desktop-widgets decoration,
@@ -24,530 +20,273 @@ window#ws-desktop-widgets decoration,
   box-shadow: none;
 }
 
-/* --- Card surfaces ------------------------------------------------------- */
 #ws-desktop-widgets .desktop-widget {
-  background: alpha(@ws_sheet, 0.80);
-  color: @ws_ink;
-  border: 1px solid alpha(@ws_ink, 0.12);
-  border-radius: 0.85em;
-  padding: 1.2em;
-  min-width: 13em;
-  font-family: "Inter", "DejaVu Sans", sans-serif;
-  box-shadow: 0 0.35em 1.2em alpha(@ws_shadow, 0.12);
+  background: @nook_card;
+  color: @nook_foreground;
+  border: 2px solid @nook_border;
+  border-radius: 0;
+  padding: 16px;
+  min-width: 160px;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 13px;
+  box-shadow: 4px 4px 0 0 @nook_shadow;
 }
 #ws-desktop-widgets .desktop-widget label {
+  color: inherit;
   text-shadow: none;
 }
 
-/* Alternate surfaces remain palette-driven rather than fixed light/dark colours. */
-#ws-desktop-widgets .desktop-widget.transparent,
-#ws-desktop-widgets #widget-calendar.transparent,
-#ws-desktop-widgets #widget-notes.transparent {
-  background: transparent;
-  color: @ws_ink;
-  box-shadow: none;
-}
-#ws-desktop-widgets .desktop-widget.red,
-#ws-desktop-widgets #widget-calendar.red,
-#ws-desktop-widgets #widget-notes.red {
-  background: alpha(@ws_tile_red, 0.92);
-  color: @ws_on_accent;
-  border-color: alpha(@ws_on_accent, 0.24);
-}
-#ws-desktop-widgets .desktop-widget.light button,
-#ws-desktop-widgets .desktop-widget.light entry {
-  background: alpha(@ws_ink, 0.055);
-  border-color: alpha(@ws_ink, 0.12);
-}
-
-/* Keep flat surfaces free of the runtime's wallpaper-blur mask. */
-#ws-desktop-widgets .desktop-widget.glass-mask,
-#ws-desktop-widgets #widget-calendar.glass-mask,
-#ws-desktop-widgets #widget-notes.glass-mask {
-  background: transparent;
-  box-shadow: none;
-}
-#ws-desktop-widgets .desktop-widget.glass,
-#ws-desktop-widgets #widget-calendar.glass,
-#ws-desktop-widgets #widget-notes.glass {
-  background: alpha(@ws_sheet, 0.58);
-  color: @ws_ink;
-  border-color: alpha(@ws_ink, 0.12);
-}
-#ws-desktop-widgets.glass-ready .desktop-widget.glass,
-#ws-desktop-widgets.glass-ready #widget-calendar.glass,
-#ws-desktop-widgets.glass-ready #widget-notes.glass {
-  background: alpha(@ws_sheet, 0.38);
-}
-#ws-desktop-widgets .desktop-widget.glass.glass-mask,
-#ws-desktop-widgets #widget-calendar.glass.glass-mask,
-#ws-desktop-widgets #widget-notes.glass.glass-mask {
-  background: white;
-}
-
+/* A visible orange frame only while the user is arranging widgets. */
 #ws-desktop-widgets.layout-edit .desktop-widget {
-  border: 1px dashed @ws_tile_red;
+  border: 4px solid @nook_primary;
 }
 #ws-desktop-widgets .resize-grip {
-  color: @ws_tile_red;
-  padding: 0.35em;
+  color: @nook_primary;
+  padding: 4px;
 }
 
-/* --- Shared typography --------------------------------------------------- */
-#ws-desktop-widgets .widget-label,
-#ws-desktop-widgets .clock-date,
-#ws-desktop-widgets .logtime-login {
-  color: @ws_muted;
-  font-size: 0.72em;
+/* Short display strings use Pixelify; body copy, paths and status stay mono. */
+#ws-desktop-widgets .nook-heading {
+  color: @nook_foreground;
+  font-family: "Pixelify Sans", "DejaVu Sans", sans-serif;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.10em;
 }
-#ws-desktop-widgets .widget-status,
-#ws-desktop-widgets .widget-hint,
-#ws-desktop-widgets .metric-label,
-#ws-desktop-widgets .media-detail,
-#ws-desktop-widgets .file-search-path,
-#ws-desktop-widgets .logtime-period,
-#ws-desktop-widgets .logtime-status {
-  color: @ws_muted;
-  font-size: 0.80em;
+#ws-desktop-widgets .nook-eyebrow {
+  color: @nook_muted_foreground;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
 }
-#ws-desktop-widgets .widget-hint {
-  font-size: 0.76em;
+#ws-desktop-widgets .nook-number {
+  color: @nook_foreground;
+  font-family: "Pixelify Sans", "DejaVu Sans", sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+}
+#ws-desktop-widgets .nook-copy,
+#ws-desktop-widgets .nook-status,
+#ws-desktop-widgets .nook-path,
+#ws-desktop-widgets .nook-period {
+  color: @nook_muted_foreground;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 12px;
+}
+#ws-desktop-widgets .nook-status {
+  padding: 4px 0;
+}
+#ws-desktop-widgets .nook-inset {
+  background: @nook_muted;
+  border: 2px solid @nook_border;
+  border-radius: 0;
+  padding: 8px;
 }
 
-/* --- Clock --------------------------------------------------------------- */
-#ws-desktop-widgets .desktop-clock {
-  background: transparent;
-  padding: 0.55em 0.25em;
-  min-width: 12em;
-}
+/* Clock */
 #ws-desktop-widgets .clock-time {
-  font-family: "Doto", "DejaVu Sans Mono", monospace;
-  font-size: 2em;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  color: @ws_ink;
-}
-
-#ws-desktop-widgets .clock-hours {
-  color: @ws_ink;
-  font-size: 6em;
-  font-weight: 500;
-}
-
-#ws-desktop-widgets .clock-minutes {
-  color: @ws_ink;
-  font-size: 6em;
-  font-weight: 500;
-  color: @ws_ink;
-}
-
-#ws-desktop-widgets .clock-date {
-  color: inherit;
-  padding-top: 0.15em;
-  font-size: 0.82em;
-  color: @ws_ink;
-}
-
-/* --- Calendar ------------------------------------------------------------ */
-#ws-desktop-widgets .calendar-day {
-  font-family: "DejaVu Serif", serif;
-  font-size: 4.35em;
-  font-weight: 500;
-  color: @ws_ink;
-}
-#ws-desktop-widgets .calendar-cell,
-#ws-desktop-widgets .calendar-weekday {
-  min-width: 1.75em;
-  min-height: 1.75em;
-  font-size: 0.74em;
-  color: @ws_muted;
-}
-#ws-desktop-widgets .calendar-weekday {
+  color: @nook_foreground;
+  font-family: "Pixelify Sans", "DejaVu Sans", sans-serif;
+  font-size: 48px;
   font-weight: 600;
-  letter-spacing: 0.03em;
 }
-#ws-desktop-widgets .calendar-cell {
+#ws-desktop-widgets .clock-date {
+  color: @nook_muted_foreground;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 12px;
+}
+
+/* Calendar: square date cells; orange is reserved for today. */
+#ws-desktop-widgets .nook-calendar-weekday,
+#ws-desktop-widgets .nook-calendar-cell {
+  min-width: 28px;
+  min-height: 28px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  padding: 2px;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 11px;
+}
+#ws-desktop-widgets .nook-calendar-weekday {
+  color: @nook_muted_foreground;
+  font-weight: 600;
+}
+#ws-desktop-widgets .nook-calendar-cell {
+  color: @nook_foreground;
+  background: @nook_secondary;
+}
+#ws-desktop-widgets .nook-calendar-empty {
+  color: @nook_muted_foreground;
   background: transparent;
 }
-#ws-desktop-widgets .calendar-cell.today {
-  background: alpha(@ws_accent, 0.14);
-  color: @ws_ink;
-  border: 1px solid alpha(@ws_accent, 0.42);
-  border-radius: 0.45em;
-  font-weight: 600;
+#ws-desktop-widgets .nook-calendar-today {
+  color: @nook_primary_foreground;
+  background: @nook_primary;
+  border-color: @nook_primary;
+  font-weight: 700;
+}
+#ws-desktop-widgets .calendar-day {
+  color: @nook_foreground;
+  font-family: "Pixelify Sans", "DejaVu Sans", sans-serif;
+  font-size: 36px;
 }
 
-/* --- System metrics ------------------------------------------------------ */
+/* Segmented meters for System and Logtime. */
+#ws-desktop-widgets .nook-segment {
+  min-width: 8px;
+  min-height: 12px;
+  background: @nook_secondary;
+  border: 2px solid @nook_border;
+  border-radius: 0;
+}
+#ws-desktop-widgets .nook-segment-filled {
+  background: @nook_primary;
+  border-color: @nook_primary;
+}
 #ws-desktop-widgets .metric-value,
-#ws-desktop-widgets .logtime-percent {
-  font-family: "Doto", "DejaVu Sans Mono", monospace;
-  font-weight: 500;
-  color: @ws_ink;
+#ws-desktop-widgets .logtime-percent,
+#ws-desktop-widgets .logtime-hours {
+  color: @nook_foreground;
+}
+#ws-desktop-widgets .metric-value,
+#ws-desktop-widgets .logtime-percent,
+#ws-desktop-widgets .logtime-hours {
+  font-family: "Pixelify Sans", "DejaVu Sans", sans-serif;
 }
 #ws-desktop-widgets .metric-value {
-  font-size: 1.35em;
-  letter-spacing: -0.02em;
-}
-#ws-desktop-widgets .metric-label {
-  font-size: 0.78em;
-  font-weight: 500;
-}
-#ws-desktop-widgets .system-card progressbar trough,
-#ws-desktop-widgets .cleaner-card progressbar trough {
-  min-height: 0.35em;
-  background: alpha(@ws_ink, 0.10);
-  border: none;
-  border-radius: 999px;
-  box-shadow: none;
-}
-#ws-desktop-widgets .system-card progressbar progress,
-#ws-desktop-widgets .cleaner-card progressbar progress {
-  min-height: 0.35em;
-  background: @ws_tile_red;
-  border: none;
-  border-radius: 999px;
-  box-shadow: none;
-}
-
-/* --- Notes --------------------------------------------------------------- */
-#ws-desktop-widgets .notes-text {
-  font-size: 1em;
-  color: inherit;
-  padding: 0.15em 0;
-}
-
-/* --- Logtime ------------------------------------------------------------- */
-#ws-desktop-widgets .logtime-card {
-  min-width: 18em;
-}
-#ws-desktop-widgets .logtime-login {
-  background: transparent;
-  border: none;
-  padding: 0.2em 0;
-  font-family: monospace;
-}
-#ws-desktop-widgets .progress-ring,
-#ws-desktop-widgets .logtime-ring {
-  min-width: 14em;
-  min-height: 14em;
-  color: @ws_tile_red;
+  font-size: 18px;
 }
 #ws-desktop-widgets .logtime-hours {
-  font-size: 3.8em;
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  color: @ws_ink;
-}
-#ws-desktop-widgets .logtime-percent {
-  font-size: 0.8em;
-  color: @ws_muted;
-  letter-spacing: 0.03em;
-}
-#ws-desktop-widgets .logtime-unit {
-  font-size: 0.78em;
-  color: @ws_muted;
+  font-size: 40px;
 }
 
-/* --- Cleaner ------------------------------------------------------------- */
-#ws-desktop-widgets .cleaner-card {
-  min-width: 17em;
+/* Media artwork is a square, hard-framed native image surface. */
+#ws-desktop-widgets .nook-artwork {
+  min-width: 96px;
+  min-height: 96px;
+  background: @nook_muted;
+  border: 2px solid @nook_border;
+  border-radius: 0;
 }
 
-/* --- Controls ------------------------------------------------------------ */
-/* shadcn-style variants: default secondary, plus primary, outline and ghost. */
+/* App launcher: a single icon-first dock row, never a card grid. */
+#ws-desktop-widgets .desktop-widget button.nook-dock-item {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 4px;
+  background: @nook_secondary;
+  border: 2px solid @nook_border;
+  box-shadow: 4px 4px 0 0 @nook_shadow;
+}
+#ws-desktop-widgets .desktop-widget button.nook-dock-item:hover {
+  background: @nook_card;
+  border-color: @nook_primary;
+}
+#ws-desktop-widgets .desktop-widget button.nook-dock-item:focus {
+  border-color: @nook_primary;
+}
+#ws-desktop-widgets .nook-dock-search {
+  min-width: 160px;
+}
+
+/* Native controls: 2px square borders, hard shadows, visible keyboard focus. */
 #ws-desktop-widgets .desktop-widget button {
-  background: alpha(@ws_ink, 0.05);
-  color: inherit;
-  border: 1px solid alpha(@ws_ink, 0.12);
-  border-radius: 0.5em;
-  padding: 0.5em 0.8em;
-  min-height: 1.35em;
-  box-shadow: none;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: @nook_secondary;
+  color: @nook_foreground;
+  border: 2px solid @nook_border;
+  border-radius: 0;
+  box-shadow: 4px 4px 0 0 @nook_shadow;
   text-shadow: none;
-  font-weight: 500;
+  font-family: "Pixelify Sans", "DejaVu Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
 }
 #ws-desktop-widgets .desktop-widget button:hover {
-  background: alpha(@ws_ink, 0.09);
-  border-color: alpha(@ws_ink, 0.18);
+  background: @nook_accent;
+  border-color: @nook_muted_foreground;
 }
 #ws-desktop-widgets .desktop-widget button:focus {
-  border-color: @ws_tile_red;
-  box-shadow: 0 0 0 2px alpha(@ws_accent, 0.18);
+  outline: 2px solid @nook_primary;
+  outline-offset: 2px;
 }
 #ws-desktop-widgets .desktop-widget button:active {
-  background: @ws_tile_red;
-  border-color: @ws_tile_red;
-  color: @ws_on_accent;
+  box-shadow: 2px 2px 0 0 @nook_shadow;
 }
 #ws-desktop-widgets .desktop-widget button:disabled {
-  background: transparent;
-  border-color: alpha(@ws_ink, 0.07);
-  color: @ws_tile_muted;
+  color: @nook_muted_foreground;
+  background: @nook_muted;
+  border-color: @nook_border;
   box-shadow: none;
 }
-#ws-desktop-widgets .desktop-widget button.button-primary {
-  background: @ws_tile_red;
-  border-color: @ws_tile_red;
-  color: @ws_on_accent;
+#ws-desktop-widgets .desktop-widget button.nook-primary {
+  color: @nook_primary_foreground;
+  background: @nook_primary;
+  border-color: @nook_primary;
 }
-#ws-desktop-widgets .desktop-widget button.button-primary:hover {
-  background: mix(@ws_tile_red, @ws_on_accent, 0.12);
-  border-color: mix(@ws_tile_red, @ws_on_accent, 0.12);
+#ws-desktop-widgets .desktop-widget button.nook-primary:hover {
+  background: @nook_foreground;
+  border-color: @nook_foreground;
 }
-#ws-desktop-widgets .desktop-widget button.button-primary:active {
-  background: mix(@ws_tile_red, @ws_on_accent, 0.22);
-  border-color: mix(@ws_tile_red, @ws_on_accent, 0.22);
+#ws-desktop-widgets .desktop-widget button.nook-icon-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px;
 }
-#ws-desktop-widgets .desktop-widget button.button-outline {
-  background: transparent;
-  border-color: alpha(@ws_ink, 0.18);
-}
-#ws-desktop-widgets .desktop-widget button.button-outline:hover {
-  background: alpha(@ws_ink, 0.06);
-  border-color: alpha(@ws_ink, 0.24);
-}
-#ws-desktop-widgets .desktop-widget button.button-ghost,
-#ws-desktop-widgets .desktop-widget button.button-secondary {
-  background: transparent;
-  border-color: transparent;
-}
-#ws-desktop-widgets .desktop-widget button.button-secondary {
-  background: alpha(@ws_ink, 0.055);
-}
-#ws-desktop-widgets .desktop-widget button.button-ghost:hover,
-#ws-desktop-widgets .desktop-widget button.button-secondary:hover {
-  background: alpha(@ws_ink, 0.09);
-  border-color: alpha(@ws_ink, 0.08);
-}
+
+/* Search entries and sliders share the same square, high-contrast treatment. */
 #ws-desktop-widgets .desktop-widget entry,
 #ws-desktop-widgets .desktop-widget .search-entry {
-  background: alpha(@ws_ink, 0.04);
-  color: inherit;
-  caret-color: @ws_tile_red;
-  border: 1px solid alpha(@ws_ink, 0.12);
-  border-radius: 0.5em;
-  padding: 0.55em 0.75em;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: @nook_foreground;
+  background: @nook_background;
+  border: 2px solid @nook_border;
+  border-radius: 0;
   box-shadow: none;
+  caret-color: @nook_primary;
 }
-#ws-desktop-widgets .desktop-widget entry:focus {
-  border-color: @ws_tile_red;
-  box-shadow: 0 0 0 2px alpha(@ws_accent, 0.16);
-}
-#ws-desktop-widgets .desktop-widget entry image {
-  color: inherit;
-}
-#ws-desktop-widgets .desktop-widget scale {
-  min-height: 1.5em;
+#ws-desktop-widgets .desktop-widget entry:focus,
+#ws-desktop-widgets .desktop-widget .search-entry:focus {
+  border-color: @nook_primary;
+  outline: 2px solid @nook_primary;
+  outline-offset: 2px;
 }
 #ws-desktop-widgets .desktop-widget scale trough {
-  min-height: 0.38em;
-  background: alpha(@ws_ink, 0.10);
-  border: none;
-  border-radius: 999px;
+  min-height: 8px;
+  background: @nook_secondary;
+  border: 2px solid @nook_border;
+  border-radius: 0;
+  box-shadow: none;
 }
 #ws-desktop-widgets .desktop-widget scale highlight {
-  background: @ws_tile_red;
+  background: @nook_primary;
   border: none;
-  border-radius: 999px;
+  border-radius: 0;
+  box-shadow: none;
 }
 #ws-desktop-widgets .desktop-widget scale slider {
-  background: @ws_sheet;
-  border: 2px solid @ws_accent;
-  min-width: 1.05em;
-  min-height: 1.05em;
-  border-radius: 999px;
+  min-width: 16px;
+  min-height: 16px;
+  background: @nook_foreground;
+  border: 2px solid @nook_primary;
+  border-radius: 0;
   box-shadow: none;
 }
-
-/* --- Launchers, links and search ---------------------------------------- */
-#ws-desktop-widgets .launcher-card button.launcher-app {
-  min-height: 3.1em;
-  min-width: 7.5em;
-  padding: 0.5em 0.7em;
-  border-radius: 0.5em;
-  background: alpha(@ws_ink, 0.045);
-  border-color: alpha(@ws_ink, 0.10);
-}
-#ws-desktop-widgets .launcher-card button.launcher-app:hover {
-  background: alpha(@ws_ink, 0.09);
-}
-#ws-desktop-widgets .launcher-card button.launcher-app label {
-  font-weight: 500;
-  font-size: 0.84em;
-}
-#ws-desktop-widgets .launcher-card .launcher-empty {
-  min-height: 3.1em;
-  min-width: 8em;
-}
-#ws-desktop-widgets .launcher-dock {
-  background: transparent;
+#ws-desktop-widgets .desktop-widget progressbar trough {
+  min-height: 12px;
+  background: @nook_secondary;
+  border: 2px solid @nook_border;
+  border-radius: 0;
   box-shadow: none;
 }
-#ws-desktop-widgets .launcher-dock button.launcher-app {
-  min-width: 3.25em;
-  min-height: 3.25em;
-  padding: 0.45em;
-  border-radius: 0.55em;
-  background: transparent;
-  border-color: transparent;
-}
-#ws-desktop-widgets .launcher-dock button.launcher-app:hover {
-  background: alpha(@ws_ink, 0.09);
-}
-#ws-desktop-widgets .launcher-dock button.dock-page {
-  min-width: 1.8em;
-  padding: 0.35em 0.45em;
-  background: transparent;
-  border-color: alpha(@ws_ink, 0.12);
-  border-radius: 0.45em;
-}
-#ws-desktop-widgets .launcher-dock .dock-search {
-  min-width: 16em;
-  margin-left: 0.45em;
-}
-
-/* --- Device controls ------------------------------------------------------ */
-#ws-desktop-widgets .device-card {
-  min-width: 15em;
-}
-#ws-desktop-widgets .device-level {
-  color: @ws_ink;
-  font-size: 1.2em;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-#ws-desktop-widgets .device-card scale {
-  min-width: 13em;
-}
-
-/* --- Now playing ---------------------------------------------------------- */
-#ws-desktop-widgets .media-card {
-  min-width: 18em;
-}
-#ws-desktop-widgets .media-title {
-  font-size: 1.05em;
-  font-weight: 600;
-  color: @ws_ink;
-}
-#ws-desktop-widgets .media-artist {
-  font-size: 0.9em;
-  color: @ws_muted;
-}
-#ws-desktop-widgets .widget-image {
-  min-width: 9em;
-  min-height: 9em;
-}
-#ws-desktop-widgets .media-artwork {
-  min-width: 14em;
-  min-height: 14em;
-}
-#ws-desktop-widgets .media-card button.media-control {
-  font-size: 1.1em;
-  padding: 0.5em;
-  min-width: 2.4em;
-  min-height: 2.4em;
-  background: transparent;
-  border-color: alpha(@ws_ink, 0.10);
-  border-radius: 0.5em;
-}
-#ws-desktop-widgets .media-card button.media-control:hover {
-  background: alpha(@ws_accent, 0.16);
-  border-color: alpha(@ws_accent, 0.38);
-  color: inherit;
-}
-#ws-desktop-widgets .media-card button.media-control:active {
-  background: @ws_tile_red;
-  border-color: @ws_tile_red;
-  color: @ws_on_accent;
-}
-#ws-desktop-widgets .widget-icon {
-  min-width: 1.1em;
-  min-height: 1.1em;
-}
-
-/* --- Variant readability -------------------------------------------------- */
-#ws-desktop-widgets .desktop-widget.light .media-detail,
-#ws-desktop-widgets .desktop-widget.light .file-search-path,
-#ws-desktop-widgets .desktop-widget.light .logtime-period,
-#ws-desktop-widgets .desktop-widget.light .logtime-status,
-#ws-desktop-widgets .desktop-widget.light .widget-status,
-#ws-desktop-widgets .desktop-widget.light .widget-hint,
-#ws-desktop-widgets .desktop-widget.light .metric-label,
-#ws-desktop-widgets .desktop-widget.light .media-artist,
-#ws-desktop-widgets .desktop-widget.light .device-level {
-  color: @ws_tile_light_muted;
-}
-#ws-desktop-widgets .desktop-widget.light button,
-#ws-desktop-widgets .desktop-widget.light entry {
-  background: alpha(@ws_ink, 0.055);
-  border-color: alpha(@ws_ink, 0.12);
-}
-#ws-desktop-widgets .desktop-widget.light button:hover {
-  background: alpha(@ws_ink, 0.10);
-}
-#ws-desktop-widgets .desktop-widget.light button:active {
-  background: @ws_tile_red;
-  color: @ws_on_accent;
-}
-#ws-desktop-widgets .desktop-widget.light button:focus,
-#ws-desktop-widgets .desktop-widget.light entry:focus {
-  border-color: @ws_tile_red;
-}
-#ws-desktop-widgets .desktop-widget.light button:disabled {
-  background: transparent;
-  color: @ws_tile_light_muted;
-}
-#ws-desktop-widgets .desktop-widget.light progressbar trough,
-#ws-desktop-widgets .desktop-widget.light scale trough {
-  background: alpha(@ws_ink, 0.10);
-}
-#ws-desktop-widgets .desktop-widget.red .progress-ring,
-#ws-desktop-widgets .desktop-widget.red .logtime-ring,
-#ws-desktop-widgets .desktop-widget.red .media-detail,
-#ws-desktop-widgets .desktop-widget.red .file-search-path,
-#ws-desktop-widgets .desktop-widget.red .logtime-period,
-#ws-desktop-widgets .desktop-widget.red .logtime-status,
-#ws-desktop-widgets .desktop-widget.red .widget-status,
-#ws-desktop-widgets .desktop-widget.red .widget-hint,
-#ws-desktop-widgets .desktop-widget.red .metric-label,
-#ws-desktop-widgets .desktop-widget.red .media-artist,
-#ws-desktop-widgets .desktop-widget.red .device-level {
-  color: alpha(@ws_on_accent, 0.76);
-}
-#ws-desktop-widgets .desktop-widget.red .metric-value,
-#ws-desktop-widgets .desktop-widget.red .logtime-hours,
-#ws-desktop-widgets .desktop-widget.red .media-title {
-  color: @ws_on_accent;
-}
-#ws-desktop-widgets .desktop-widget.red progressbar trough,
-#ws-desktop-widgets .desktop-widget.red scale trough {
-  background: alpha(@ws_on_accent, 0.18);
-}
-#ws-desktop-widgets .desktop-widget.red progressbar progress,
-#ws-desktop-widgets .desktop-widget.red scale highlight {
-  background: @ws_on_accent;
-}
-#ws-desktop-widgets .desktop-widget.red button,
-#ws-desktop-widgets .desktop-widget.red entry {
-  background: alpha(@ws_on_accent, 0.10);
-  border-color: alpha(@ws_on_accent, 0.22);
-  color: inherit;
-}
-#ws-desktop-widgets .desktop-widget.red button:hover,
-#ws-desktop-widgets .desktop-widget.red button:active {
-  background: @ws_tile_red_hover;
-  border-color: @ws_on_accent;
-  color: @ws_on_accent;
-}
-#ws-desktop-widgets .desktop-widget.red button:disabled {
-  background: transparent;
-  border-color: alpha(@ws_on_accent, 0.14);
-  color: alpha(@ws_on_accent, 0.55);
-}
-#ws-desktop-widgets .desktop-widget.red entry:focus {
-  border-color: @ws_on_accent;
+#ws-desktop-widgets .desktop-widget progressbar progress {
+  min-height: 12px;
+  background: @nook_primary;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* BEGIN WIDGET UTILITY CATALOGUE */
@@ -1171,24 +910,24 @@ window#ws-desktop-widgets decoration,
 .font-sans { font-family: "Inter", "DejaVu Sans", sans-serif; }
 .font-mono { font-family: "DejaVu Sans Mono", monospace; }
 .font-serif { font-family: "DejaVu Serif", serif; }
-.text-primary { color: @ws_ink; }
-.bg-primary { background: @ws_ink; }
-.border-primary { border-color: @ws_ink; }
-.text-muted { color: @ws_muted; }
-.bg-muted { background: @ws_muted; }
-.border-muted { border-color: @ws_muted; }
-.text-accent { color: @ws_accent; }
-.bg-accent { background: @ws_accent; }
-.border-accent { border-color: @ws_accent; }
-.text-on-accent { color: @ws_on_accent; }
-.bg-on-accent { background: @ws_on_accent; }
-.border-on-accent { border-color: @ws_on_accent; }
-.text-surface { color: @ws_sheet; }
-.bg-surface { background: @ws_sheet; }
-.border-surface { border-color: @ws_sheet; }
-.text-background { color: @ws_paper; }
-.bg-background { background: @ws_paper; }
-.border-background { border-color: @ws_paper; }
+.text-primary { color: @window_fg_color; }
+.bg-primary { background: @accent_bg_color; }
+.border-primary { border-color: @accent_bg_color; }
+.text-muted { color: @muted_fg_color; }
+.bg-muted { background: @hover_bg_color; }
+.border-muted { border-color: @headerbar_border_color; }
+.text-accent { color: @accent_color; }
+.bg-accent { background: @accent_bg_color; }
+.border-accent { border-color: @accent_bg_color; }
+.text-on-accent { color: @accent_fg_color; }
+.bg-on-accent { background: @accent_fg_color; }
+.border-on-accent { border-color: @accent_fg_color; }
+.text-surface { color: @card_fg_color; }
+.bg-surface { background: @card_bg_color; }
+.border-surface { border-color: @headerbar_border_color; }
+.text-background { color: @window_fg_color; }
+.bg-background { background: @window_bg_color; }
+.border-background { border-color: @window_bg_color; }
 .text-transparent { color: transparent; }
 .bg-transparent { background: transparent; }
 .border-transparent { border-color: transparent; }
@@ -1198,15 +937,15 @@ window#ws-desktop-widgets decoration,
 .text-black { color: #000000; }
 .bg-black { background: #000000; }
 .border-black { border-color: #000000; }
-.text-red { color: @ws_ansi_red; }
-.bg-red { background: @ws_ansi_red; }
-.border-red { border-color: @ws_ansi_red; }
-.text-green { color: @ws_ansi_green; }
-.bg-green { background: @ws_ansi_green; }
-.border-green { border-color: @ws_ansi_green; }
-.text-yellow { color: @ws_ansi_yellow; }
-.bg-yellow { background: @ws_ansi_yellow; }
-.border-yellow { border-color: @ws_ansi_yellow; }
+.text-red, .text-error { color: @error_color; }
+.bg-red, .bg-error { background: @error_bg_color; }
+.border-red, .border-error { border-color: @error_bg_color; }
+.text-green, .text-success { color: @success_color; }
+.bg-green, .bg-success { background: @success_bg_color; }
+.border-green, .border-success { border-color: @success_bg_color; }
+.text-yellow, .text-warning { color: @warning_color; }
+.bg-yellow, .bg-warning { background: @warning_bg_color; }
+.border-yellow, .border-warning { border-color: @warning_bg_color; }
 .text-blue { color: @ws_ansi_blue; }
 .bg-blue { background: @ws_ansi_blue; }
 .border-blue { border-color: @ws_ansi_blue; }
@@ -1908,9 +1647,9 @@ window#ws-desktop-widgets decoration,
 .pl-em-18 { padding-left: 18em; }
 .ml-em-18 { margin-left: 18em; }
 .text-inherit { color: inherit; }
-.text-theme-primary { color: @ws_ink; }
-.text-theme-muted { color: @ws_muted; }
-.text-theme-accent { color: @ws_accent; }
+.text-theme-primary { color: @window_fg_color; }
+.text-theme-muted { color: @muted_fg_color; }
+.text-theme-accent { color: @accent_color; }
 .tracking-tight { letter-spacing: -0.02em; }
 .tracking-tighter { letter-spacing: -0.035em; }
 .tracking-normal { letter-spacing: 0em; }
@@ -1918,7 +1657,7 @@ window#ws-desktop-widgets decoration,
 .tracking-widest { letter-spacing: 0.10em; }
 .font-body { font-family: "Inter", "DejaVu Sans", sans-serif; }
 .font-display { font-family: "Inter", "DejaVu Sans", sans-serif; }
-.text-theme-level { color: @ws_ink; }
+.text-theme-level { color: @window_fg_color; }
 .text-em-2 { font-size: 2em; }
 .min-w-em-2 { min-width: 2em; }
 .min-h-em-2 { min-height: 2em; }
@@ -2865,6 +2604,26 @@ window#ws-desktop-widgets decoration,
 .desktop-widget.red .red\:progress\:bg-on-accent progress { background: @ws_on_accent; }
 .desktop-widget.red.red\:progress\:bg-on-accent\/18 progress,
 .desktop-widget.red .red\:progress\:bg-on-accent\/18 progress { background: alpha(@ws_on_accent, 0.18); }
+.text-em-1\.9 { font-size: 1.9em; }
+.min-w-em-1\.9 { min-width: 1.9em; }
+.min-h-em-1\.9 { min-height: 1.9em; }
+.rounded-em-1\.9 { border-radius: 1.9em; }
+.p-em-1\.9 { padding-top: 1.9em; padding-right: 1.9em; padding-bottom: 1.9em; padding-left: 1.9em; }
+.m-em-1\.9 { margin-top: 1.9em; margin-right: 1.9em; margin-bottom: 1.9em; margin-left: 1.9em; }
+.px-em-1\.9 { padding-left: 1.9em; padding-right: 1.9em; }
+.mx-em-1\.9 { margin-left: 1.9em; margin-right: 1.9em; }
+.py-em-1\.9 { padding-top: 1.9em; padding-bottom: 1.9em; }
+.my-em-1\.9 { margin-top: 1.9em; margin-bottom: 1.9em; }
+.pt-em-1\.9 { padding-top: 1.9em; }
+.mt-em-1\.9 { margin-top: 1.9em; }
+.pr-em-1\.9 { padding-right: 1.9em; }
+.mr-em-1\.9 { margin-right: 1.9em; }
+.pb-em-1\.9 { padding-bottom: 1.9em; }
+.mb-em-1\.9 { margin-bottom: 1.9em; }
+.pl-em-1\.9 { padding-left: 1.9em; }
+.ml-em-1\.9 { margin-left: 1.9em; }
+.trough\:min-h-em-0\.55 trough { min-height: 0.55em; }
+.progress\:min-h-em-0\.55 progress { min-height: 0.55em; }
 
 /* Theme-aware colours keep red-card contrast without affecting fixed palette utilities. */
 .desktop-widget.red.text-theme-primary,

@@ -1,0 +1,175 @@
+/* Apple HIG-inspired: quiet grouped surfaces, continuous-feeling corners and tint. */
+@define-color style_background @window_bg_color;
+@define-color style_surface @card_bg_color;
+@define-color style_grouped @headerbar_bg_color;
+@define-color style_fill @hover_bg_color;
+@define-color style_border @headerbar_border_color;
+@define-color style_text @window_fg_color;
+@define-color style_muted @muted_fg_color;
+@define-color style_tint @accent_bg_color;
+@define-color style_on_tint @accent_fg_color;
+@define-color style_tint_text @accent_color;
+@define-color style_shadow @shade_color;
+
+#ws-desktop-widgets .desktop-widget {
+  background: @style_surface;
+  color: @style_text;
+  border: 1px solid alpha(@style_border, 0.55);
+  border-radius: 20px;
+  padding: 20px;
+  font-family: "SF Pro Text", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  font-size: 14px;
+  box-shadow: 0 4px 16px alpha(@style_shadow, 0.12);
+}
+#ws-desktop-widgets .desktop-widget label {
+  color: inherit;
+  font-family: "SF Pro Text", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  text-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget label.nook-heading {
+  color: @style_text;
+  font-size: 20px;
+  font-weight: 600;
+}
+#ws-desktop-widgets .desktop-widget label.nook-eyebrow,
+#ws-desktop-widgets .desktop-widget label.nook-copy,
+#ws-desktop-widgets .desktop-widget label.nook-status,
+#ws-desktop-widgets .desktop-widget label.nook-path,
+#ws-desktop-widgets .desktop-widget label.nook-period,
+#ws-desktop-widgets .desktop-widget label.clock-date {
+  color: @style_muted;
+  font-family: "SF Pro Text", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  font-size: 12px;
+}
+#ws-desktop-widgets .desktop-widget label.nook-number,
+#ws-desktop-widgets .desktop-widget label.clock-time,
+#ws-desktop-widgets .desktop-widget label.calendar-day,
+#ws-desktop-widgets .desktop-widget label.metric-value,
+#ws-desktop-widgets .desktop-widget label.logtime-percent,
+#ws-desktop-widgets .desktop-widget label.logtime-hours {
+  color: @style_text;
+  font-family: "SF Pro Display", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  font-weight: 400;
+}
+#ws-desktop-widgets .desktop-widget label.clock-time { font-size: 46px; }
+#ws-desktop-widgets .desktop-widget label.calendar-day { font-size: 36px; }
+#ws-desktop-widgets .desktop-widget label.logtime-hours { font-size: 40px; }
+#ws-desktop-widgets .desktop-widget .nook-inset,
+#ws-desktop-widgets .desktop-widget .nook-artwork {
+  color: @style_text;
+  background: @style_grouped;
+  border: 1px solid alpha(@style_border, 0.4);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget .nook-calendar-weekday,
+#ws-desktop-widgets .desktop-widget .nook-calendar-cell {
+  min-width: 28px;
+  min-height: 28px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 2px;
+  font-size: 12px;
+}
+#ws-desktop-widgets .desktop-widget .nook-calendar-weekday { color: @style_muted; }
+#ws-desktop-widgets .desktop-widget .nook-calendar-cell {
+  color: @style_text;
+  background: @style_fill;
+}
+#ws-desktop-widgets .desktop-widget .nook-calendar-empty { color: @style_muted; background: transparent; }
+#ws-desktop-widgets .desktop-widget .nook-calendar-today {
+  color: @style_on_tint;
+  background: @style_tint;
+  border-color: @style_tint;
+  font-weight: 600;
+}
+#ws-desktop-widgets .desktop-widget .nook-segment {
+  min-width: 8px;
+  min-height: 8px;
+  background: @style_fill;
+  border: none;
+  border-radius: 4px;
+}
+#ws-desktop-widgets .desktop-widget .nook-segment-filled { background: @style_tint; }
+#ws-desktop-widgets .desktop-widget button,
+#ws-desktop-widgets .desktop-widget button.nook-dock-item {
+  min-height: 40px;
+  padding: 8px 16px;
+  color: @style_tint_text;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  box-shadow: none;
+  text-shadow: none;
+  font-family: "SF Pro Text", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+#ws-desktop-widgets .desktop-widget button:hover {
+  background: alpha(@style_tint, 0.12);
+}
+#ws-desktop-widgets .desktop-widget button:focus {
+  outline: 2px solid @style_tint;
+  outline-offset: 2px;
+}
+#ws-desktop-widgets .desktop-widget button:active { box-shadow: none; }
+#ws-desktop-widgets .desktop-widget button.nook-dock-item {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 4px;
+}
+#ws-desktop-widgets .desktop-widget button.nook-dock-item:hover {
+  background: alpha(@style_tint, 0.12);
+}
+#ws-desktop-widgets .desktop-widget button.nook-dock-item:focus {
+  outline: 2px solid @style_tint;
+  outline-offset: 2px;
+}
+#ws-desktop-widgets .desktop-widget button:disabled { color: @style_muted; }
+#ws-desktop-widgets .desktop-widget button.nook-primary {
+  color: @style_on_tint;
+  background: @style_tint;
+  border-color: @style_tint;
+}
+#ws-desktop-widgets .desktop-widget button.nook-primary:hover { background: @style_tint; }
+#ws-desktop-widgets .desktop-widget entry,
+#ws-desktop-widgets .desktop-widget .search-entry {
+  min-height: 40px;
+  padding: 8px 12px;
+  color: @style_text;
+  background: @style_fill;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  caret-color: @style_tint;
+}
+#ws-desktop-widgets .desktop-widget entry:focus,
+#ws-desktop-widgets .desktop-widget .search-entry:focus {
+  border-color: @style_tint;
+  outline: 2px solid alpha(@style_tint, 0.3);
+  outline-offset: 1px;
+}
+#ws-desktop-widgets .desktop-widget scale trough,
+#ws-desktop-widgets .desktop-widget progressbar trough {
+  min-height: 4px;
+  background: @style_fill;
+  border: none;
+  border-radius: 9999px;
+  box-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget scale highlight,
+#ws-desktop-widgets .desktop-widget progressbar progress {
+  background: @style_tint;
+  border: none;
+  border-radius: 9999px;
+  box-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget scale slider {
+  min-width: 22px;
+  min-height: 22px;
+  background: @style_surface;
+  border: 1px solid @style_border;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px alpha(@style_shadow, 0.18);
+}

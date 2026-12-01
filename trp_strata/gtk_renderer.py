@@ -116,13 +116,10 @@ class Renderer:
             cr.restore()
         else:
             color = area.get_style_context().get_color(Gtk.StateFlags.NORMAL)
-            cr.set_source_rgba(color.red, color.green, color.blue, .12)
-            cr.rectangle(0, 0, width, height)
-            cr.fill()
-            label = area.create_pango_layout("♫")
+            label = area.create_pango_layout("NO ART")
             w, h = label.get_pixel_size()
             cr.move_to((width - w) / 2, (height - h) / 2)
-            cr.set_source_rgba(color.red, color.green, color.blue, .65)
+            cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
             PangoCairo.show_layout(cr, label)
         return False
 
@@ -279,6 +276,10 @@ class Renderer:
                     vertical = props["icon_position"] == "top"
                     child.set_orientation(Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL)
                     child.set_spacing(8 if vertical else 12)
+                    child.set_halign(Gtk.Align.CENTER if vertical else Gtk.Align.FILL)
+                    child.set_valign(Gtk.Align.CENTER)
+                    child.image.set_halign(Gtk.Align.CENTER)
+                    child.image.set_valign(Gtk.Align.CENTER)
                     child.label.set_xalign(.5 if vertical else 0)
                     child.label.set_width_chars(12 if vertical else 22)
                     child.label.set_max_width_chars(12 if vertical else 22)

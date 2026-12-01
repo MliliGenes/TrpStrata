@@ -14,7 +14,6 @@ class Controller(PollingController):
                  "tooltip": app.get_display_name() + ("\n" + app.get_description() if app.get_description() else "")}
                 for app in entries]
         ctx.set_state(title=ctx.props.get("title", "App launcher").upper(), query=model.query, apps=apps,
-                      empty=[{"id": f"empty-{i}"} for i in range(len(apps), ((page_size + 2) // 3) * 3)],
                       hint="No matching applications." if model.query.strip() else "Search to find installed applications.",
                       show_hint=not entries, can_previous=model.page > 0, can_next=model.page + 1 < pages,
                       page=f"{model.page + 1} / {pages}", show_pages=pages > 1, status=model.status, show_status=bool(model.status))

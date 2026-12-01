@@ -93,8 +93,9 @@ def main():
     for name in ("font-medium", "text-em-0.84"):
         rules[f"label:{name}"] = dict(rules[name])
     rules["min-h-em-0.35"] = {"minHeight": "0.35em"}
+    rules["min-h-em-0.55"] = {"minHeight": "0.55em"}
     for node in ("trough", "progress"):
-        for name in ("min-h-em-0.35", "bg-primary/10", "bg-accent", "border-0", "rounded-full", "shadow-none"):
+        for name in ("min-h-em-0.35", "min-h-em-0.55", "bg-primary/10", "bg-accent", "border-0", "rounded-full", "shadow-none"):
             rules[f"{node}:{name}"] = dict(rules[name])
         for name in ("bg-on-accent", "bg-on-accent/18"):
             rules[f"red:{node}:{name}"] = dict(rules[name])

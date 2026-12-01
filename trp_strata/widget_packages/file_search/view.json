@@ -1,31 +1,24 @@
 {
   "version": 1,
   "view": {
-    "type": "Column", "class_name": "gap-2",
+    "type": "Column",
+    "class_name": "gap-2 nook-file-search",
     "children": [
-      {"type": "Row", "class_name": "gap-2", "children": [
-        {"type": "Text", "text": {"$bind": "state.title"}, "class_name": "text-em-0.72 font-semibold tracking-widest text-muted self-start text-left grow"},
-        {"type": "Button", "text": "Refresh", "events": {"click": "reload"}, "sensitive": {"$bind": "state.can_refresh"}, "key": "refresh", "class_name": [
-          "bg-transparent border-primary/18 hover:bg-primary/6 hover:border-primary/24",
-          "light:bg-primary/5.5 light:border-primary/12 light:hover:bg-primary/10 light:hover:border-primary/24 light:active:bg-accent light:active:text-on-accent light:focus:border-accent light:disabled:bg-transparent light:disabled:text-muted",
-          "red:bg-on-accent/10 red:border-on-accent/22 red:text-inherit red:hover:bg-accent-hover red:hover:border-on-accent red:hover:text-on-accent red:active:bg-accent-hover red:active:border-on-accent red:active:text-on-accent red:disabled:bg-transparent red:disabled:border-on-accent/14 red:disabled:text-on-accent/55"
-        ]}
+      {"type": "Row", "class_name": "gap-2 nook-search-header", "children": [
+        {"type": "Text", "text": {"$bind": "state.title"}, "class_name": "nook-heading grow", "key": "title"},
+        {"type": "Button", "text": "REFRESH", "events": {"click": "reload"}, "sensitive": {"$bind": "state.can_refresh"}, "class_name": "nook-primary", "key": "refresh"}
       ]},
-      {"type": "Search", "text": {"$bind": "state.query"}, "events": {"change": "search"}, "placeholder": "Find files by name…", "key": "file-query"},
-      {"type": "Column", "class_name": "gap-1.5", "children": [
+      {"type": "Search", "text": {"$bind": "state.query"}, "events": {"change": "search"}, "placeholder": "Find files by name…", "class_name": "nook-input", "key": "file-query"},
+      {"type": "Column", "class_name": "gap-2 nook-file-results", "children": [
         {"repeat": {"$bind": "state.results"}, "key": "id", "template": {
-          "type": "Column", "class_name": "gap-0.5", "children": [
-            {"type": "Button", "text": {"$bind": "item.name"}, "events": {"click": {"handler": "launch", "args": {"$bind": "item.id"}}}, "system_icon": {"$bind": "item.icon"}, "tooltip": {"$bind": "item.id"}, "class_name": [
-              "bg-primary/5.5 border-transparent hover:bg-primary/9 hover:border-primary/8",
-              "light:bg-primary/5.5 light:border-primary/12 light:hover:bg-primary/10 light:hover:border-primary/8 light:active:bg-accent light:active:text-on-accent light:focus:border-accent light:disabled:bg-transparent light:disabled:text-muted",
-              "red:bg-on-accent/10 red:border-on-accent/22 red:text-inherit red:hover:bg-accent-hover red:hover:border-on-accent red:hover:text-on-accent red:active:bg-accent-hover red:active:border-on-accent red:active:text-on-accent red:disabled:bg-transparent red:disabled:border-on-accent/14 red:disabled:text-on-accent/55"
-            ]},
-            {"type": "Text", "text": {"$bind": "item.directory"}, "max_width_chars": 36, "class_name": "text-em-0.8 text-muted red:text-on-accent/76 self-start text-left text-wrap"}
+          "type": "Column", "class_name": "gap-1 nook-file-result nook-inset", "children": [
+            {"type": "Button", "text": {"$bind": "item.name"}, "events": {"click": {"handler": "launch", "args": {"$bind": "item.id"}}}, "system_icon": {"$bind": "item.icon"}, "tooltip": {"$bind": "item.id"}, "class_name": "nook-file-button"},
+            {"type": "Text", "text": {"$bind": "item.directory"}, "max_width_chars": 36, "class_name": "nook-path text-wrap"}
           ]
         }}
       ]},
-      {"type": "Text", "text": "Type a name, abbreviation or a few words from the path.", "visible": {"$bind": "state.show_hint"}, "max_width_chars": 36, "class_name": "text-em-0.76 text-muted red:text-on-accent/76 self-start text-left text-wrap", "key": "hint"},
-      {"type": "Text", "text": {"$bind": "state.status"}, "max_width_chars": 36, "class_name": "text-em-0.8 text-muted red:text-on-accent/76 self-start text-left text-wrap", "key": "status"}
+      {"type": "Text", "text": "Type a name, abbreviation or part of a path.", "visible": {"$bind": "state.show_hint"}, "max_width_chars": 36, "class_name": "nook-status text-wrap", "key": "hint"},
+      {"type": "Text", "text": {"$bind": "state.status"}, "max_width_chars": 36, "class_name": "nook-status text-wrap", "key": "status"}
     ]
   }
 }

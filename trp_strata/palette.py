@@ -5,7 +5,20 @@ the dominant cast; tiny specks and transparent pixels do not drive the theme.
 """
 import colorsys
 
-EXTRACTION_VERSION = 2
+EXTRACTION_VERSION = 5
+
+GTK_COLOR_ROLES = (
+    "accent_color", "accent_bg_color", "accent_fg_color",
+    "destructive_color", "destructive_bg_color", "destructive_fg_color",
+    "success_color", "success_bg_color", "success_fg_color",
+    "warning_color", "warning_bg_color", "warning_fg_color",
+    "error_color", "error_bg_color", "error_fg_color",
+    "window_bg_color", "window_fg_color", "view_bg_color", "view_fg_color",
+    "headerbar_bg_color", "headerbar_fg_color", "headerbar_border_color",
+    "card_bg_color", "card_fg_color", "popover_bg_color", "popover_fg_color",
+    "dialog_bg_color", "dialog_fg_color", "sidebar_bg_color", "sidebar_fg_color",
+    "shade_color", "scrollbar_outline_color", "muted_fg_color", "hover_bg_color",
+)
 
 
 # --- colour maths -----------------------------------------------------------------
@@ -78,9 +91,79 @@ def hue_distance(a, b):
     return min(d, 360 - d)
 
 
-def from_image(path):
-    """The light and dark palettes for a picture."""
-    return build(image_colors(path))
+def _terminal_black(background):
+    """Return the darkest neutral ANSI-black ink with visible 3:1 contrast."""
+    black = "#111111"
+    if contrast(black, background) >= 3.0:
+        return black
+    from .color_extraction import oklch_to_hex
+    # On dark terminal backgrounds, strict black is indistinguishable. Walk a
+    # neutral OKLCH ramp and pick the darkest ink that remains visibly separate.
+    for step in range(1, 100):
+        candidate = oklch_to_hex(step / 100, 0.0, 0.0)
+        if contrast(candidate, background) >= 3.0:
+            return candidate
+    return "#FFFFFF"
+
+
+def from_image(path, options=None):
+    """Return the backwards-compatible GTK palettes from the modern extractor.
+
+    ``theme_from_image`` exposes the full libadwaita color object, ramps, swatches
+    and exporters. This adapter keeps existing trpStrata theme writers stable.
+    """
+    theme = theme_from_image(path, options)
+    result = {}
+    for mode, colors in theme["schemes"].items():
+        ramp = theme["accent"]["tonal_ramp"]
+        secondary = theme["secondary"]["hex"] if theme["secondary"] else colors["headerbar_border_color"]
+        tertiary = theme["tertiary"]["hex"] if theme["tertiary"] else colors["hover_bg_color"]
+        # Terminal programs often use ANSI index 0 as foreground text. Never map
+        # that slot to the exact terminal background (which makes "black" output
+        # disappear on dark wallpapers); use the checked muted text tone instead.
+        terminal_black = _terminal_black(colors["window_bg_color"])
+        terminal_bright_black = (colors["muted_fg_color"] if terminal_black != colors["muted_fg_color"]
+                                 else colors["window_fg_color"])
+        ansi = [terminal_black, colors["destructive_color"],
+                colors["success_color"], colors["warning_color"], colors["accent_color"],
+                secondary, tertiary, colors["window_fg_color"],
+                terminal_bright_black, colors["error_color"],
+                colors["success_color"], colors["warning_color"], ramp["80"],
+                secondary, tertiary, "#FFFFFF"]
+        result[mode] = {
+            # Preserve the modern libadwaita roles in the compatibility object so
+            # GTK and widget styles can use the extractor's actual surface ramp.
+            **{name: colors[name] for name in GTK_COLOR_ROLES if name in colors},
+            "paper": colors["window_bg_color"],
+            "paper2": colors["headerbar_bg_color"],
+            "sheet": colors["card_bg_color"],
+            "ink": colors["window_fg_color"],
+            "muted": colors["muted_fg_color"],
+            "border": colors["headerbar_border_color"],
+            "hover": colors["hover_bg_color"],
+            "accent": colors["accent_bg_color"],
+            "accent_text": colors["accent_color"],
+            "on_accent": colors["accent_fg_color"],
+            "ansi": ansi,
+            "semantic": {key: value for key, value in colors.items()
+                         if key.startswith(("destructive_", "success_", "warning_", "error_"))},
+            "tonal_ramps": {name: data["tonal_ramp"] for name, data in
+                            (("accent", theme["accent"]), ("secondary", theme["secondary"]),
+                             ("tertiary", theme["tertiary"])) if data},
+        }
+    return result
+
+
+def theme_from_image(path, options=None):
+    """Generate the complete, widget-facing theme object from an image path."""
+    from .color_extraction import extract_theme
+    return extract_theme(path, options)
+
+
+def theme_from_pixels(pixels, options=None):
+    """Generate a complete theme from synthetic or already sampled RGB pixels."""
+    from .color_extraction import build_theme
+    return build_theme(pixels, options)
 
 
 def build(samples):
@@ -177,7 +260,8 @@ def gtk_css(p, dark, glass):
         "window_bg_color": p["paper"], "window_fg_color": p["ink"],
         "view_bg_color": p["sheet"], "view_fg_color": p["ink"],
         "headerbar_bg_color": p["paper2"], "headerbar_fg_color": p["ink"],
-        "headerbar_border_color": p["ink"], "headerbar_backdrop_color": p["paper"],
+        "headerbar_border_color": p.get("border", p["muted"]),
+        "headerbar_backdrop_color": p["paper"],
         "headerbar_shade_color": "rgba(0, 0, 0, 0.5)" if dark else rgba(p["ink"], 0.12),
         "card_bg_color": p["sheet"], "card_fg_color": p["ink"],
         "card_shade_color": "rgba(0, 0, 0, 0.4)" if dark else rgba(p["ink"], 0.10),
@@ -185,16 +269,34 @@ def gtk_css(p, dark, glass):
         "popover_bg_color": p["sheet"], "popover_fg_color": p["ink"],
         "sidebar_bg_color": p["paper2"], "sidebar_fg_color": p["ink"],
         "shade_color": "rgba(0, 0, 0, 0.35)" if dark else rgba(p["ink"], 0.08),
-        "scrollbar_outline_color": "rgba(0, 0, 0, 0.5)" if dark else "rgba(255, 255, 255, 0.5)",
+        "scrollbar_outline_color": p.get("scrollbar_outline_color",
+                                        "rgba(0, 0, 0, 0.5)" if dark else "rgba(255, 255, 255, 0.5)"),
+        "muted_fg_color": p.get("muted_fg_color", p["muted"]),
+        "hover_bg_color": p.get("hover_bg_color", p["paper2"]),
         # older GTK 3 themes and apps look for these
         "theme_bg_color": p["paper"], "theme_fg_color": p["ink"],
         "theme_base_color": p["sheet"], "theme_text_color": p["ink"],
         "theme_selected_bg_color": a, "theme_selected_fg_color": p["on_accent"],
         # the raw palette under stable names, for your own styles in gtk.css (see README)
         "ws_paper": p["paper"], "ws_paper2": p["paper2"], "ws_sheet": p["sheet"], "ws_ink": p["ink"],
-        "ws_muted": p["muted"], "ws_accent": a, "ws_accent_text": p["accent_text"],
+        "ws_muted": p.get("muted_fg_color", p["muted"]), "ws_accent": a,
+        "ws_accent_text": p["accent_text"], "ws_border": p.get("border", p["muted"]),
         "ws_on_accent": p["on_accent"], "ws_shadow": "#000000" if dark else p["ink"],
     }
+    # Full semantic colors are populated by the modern wallpaper extractor. Older
+    # cached palettes fall back to their ANSI colors to remain upgrade-safe.
+    semantic = p.get("semantic", {})
+    for name, fallback_bg, fallback_fg, fallback_text in (
+            ("destructive", p["ansi"][1], "#FFFFFF", p["ansi"][9]),
+            ("success", p["ansi"][2], "#FFFFFF", p["ansi"][2]),
+            ("warning", p["ansi"][3], "#111111", p["ansi"][3]),
+            ("error", p["ansi"][1], "#FFFFFF", p["ansi"][9])):
+        colours[name + "_bg_color"] = semantic.get(name + "_bg_color", fallback_bg)
+        colours[name + "_fg_color"] = semantic.get(name + "_fg_color", fallback_fg)
+        colours[name + "_color"] = semantic.get(name + "_color", fallback_text)
+    # Prefer the extractor's full, contrast-checked role set when available. Old
+    # persisted palettes still use the compatible fallbacks above.
+    colours.update({name: p[name] for name in GTK_COLOR_ROLES if name in p})
     ansi_names = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
                   "bright_black", "bright_red", "bright_green", "bright_yellow", "bright_blue",
                   "bright_magenta", "bright_cyan", "bright_white")

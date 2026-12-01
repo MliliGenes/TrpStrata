@@ -49,8 +49,8 @@
 }
 
 .badge {
-  background: rgba(0, 0, 0, 0.6);
-  color: white;
+  background: alpha(@window_bg_color, 0.82);
+  color: @window_fg_color;
   border-radius: 6px;
   padding: 1px 4px;
   font-size: 0.8em;

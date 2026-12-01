@@ -21,13 +21,11 @@ DEFAULT_CONFIG = {
     "clock_date_format": "%A, %d %B",
     "clock_top": 32,
     "widgets_enabled": True,
+    "widget_style": "nook",
     "layout_edit": False,
     "layout_grid": True,
     "layout_grid_size": 32,
     "layout_grid_gap": 8,
-    "widget_blur": True,
-    "widget_blur_radius": 24,
-    "widget_font": "sans",
     "logtime_username": "",
     "logtime_goal": 180,
     "awake_method": "mouse",  # GNOME inhibitor plus a pointer round trip; "inhibit" disables movement
@@ -53,13 +51,11 @@ DESCRIPTIONS = {
     "clock_date_format": "strftime date format; empty hides the date",
     "clock_top": "Clock offset below the primary monitor's work area, in pixels",
     "widgets_enabled": "Show the desktop widget layout",
+    "widget_style": "Desktop widget style: nook, nothing, google or apple",
     "layout_edit": "Arrange mode: drag inside to move, resize any edge/corner, scroll to scale text",
     "layout_grid": "Snap widget positions and sizes to the grid",
     "layout_grid_size": "Grid cell size in pixels (8–128)",
     "layout_grid_gap": "Space between grid cells in pixels (0–64)",
-    "widget_blur": "Frosted wallpaper backdrop behind widget cards",
-    "widget_blur_radius": "Gaussian blur strength in wallpaper pixels (0–64; 0 disables blur)",
-    "widget_font": "Widget typography: clean sans (default), dotted Doto, mono or serif",
     "logtime_username": "1337 login for the Logtime widget; empty pauses requests",
     "logtime_goal": "Target hours per Logtime period (default 180; configurable)",
     "awake_method": "mouse (inhibitor + pointer round trip) or inhibit (GNOME only)",
@@ -90,13 +86,13 @@ def validate(key, value):
             if path not in folders and path != os.path.abspath(os.path.expanduser("~")):
                 folders.append(path)
         value = folders
-    elif key in ("light_from", "dark_from", "clock_top", "awake_interval", "widget_blur_radius", "layout_grid_size", "layout_grid_gap"):
+    elif key in ("light_from", "dark_from", "clock_top", "awake_interval", "layout_grid_size", "layout_grid_gap"):
         if isinstance(value, str):
             try:
                 value = int(value)
             except ValueError:
                 raise ValueError(f"{key} must be an integer") from None
-        lo, hi = (8, 128) if key == "layout_grid_size" else (0, 64) if key == "layout_grid_gap" else (0, 23) if key.endswith("_from") else (10, 300) if key == "awake_interval" else (0, 64) if key == "widget_blur_radius" else (0, 2000)
+        lo, hi = (8, 128) if key == "layout_grid_size" else (0, 64) if key == "layout_grid_gap" else (0, 23) if key.endswith("_from") else (10, 300) if key == "awake_interval" else (0, 2000)
         if type(value) is not int or not lo <= value <= hi:
             raise ValueError(f"{key} must be an integer from {lo} to {hi}")
     elif key in ("rotate_hours", "logtime_goal"):
@@ -114,10 +110,8 @@ def validate(key, value):
             raise ValueError(f"{key} must be a single-line string")
         if key == "mode" and value not in ("light", "dark", "auto"):
             raise ValueError("mode must be light, dark or auto")
-        if key == "widget_font":
-            from .widget_fonts import PRESETS
-            if value not in PRESETS:
-                raise ValueError("widget_font must be one of: " + ", ".join(PRESETS))
+        if key == "widget_style" and value not in ("nook", "nothing", "google", "apple"):
+            raise ValueError("widget_style must be nook, nothing, google or apple")
         if key == "logtime_username":
             value = value.strip()
             if value and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):
