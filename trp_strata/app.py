@@ -19,7 +19,7 @@ ROTATIONS = [(0, "Never"), (1, "Every hour"), (3, "Every 3 hours"), (5, "Every 5
              (12, "Every 12 hours"), (24, "Once a day")]
 SWATCHES = ["paper", "sheet", "ink", "muted", "accent"]
 AWAKE_CHOICES = [(None, "Off"), (30, "For 30 minutes"), (60, "For 1 hour"), (120, "For 2 hours"),
-                 (core.FOREVER, "Until I turn it off")]
+                 (core.FOREVER, "Until I turn it off"), ("custom", "Custom duration…")]
 
 def cover(path, width, height):
     """The picture scaled to fill width × height, centre-cropped."""
@@ -431,8 +431,55 @@ class Window(Adw.ApplicationWindow):
     def on_awake(self, row, _param):
         if self.showing_awake:
             return
-        core.keep_awake(AWAKE_CHOICES[row.get_selected()][0])
+        duration = AWAKE_CHOICES[row.get_selected()][0]
+        if duration == "custom":
+            self.choose_awake_duration()
+            return
+        core.keep_awake(duration)
         self.show_awake()
+
+    def choose_awake_duration(self):
+        dialog = Gtk.Dialog(title="Custom keep-awake duration", transient_for=self, modal=True)
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        apply = dialog.add_button("Keep awake", Gtk.ResponseType.ACCEPT)
+        apply.add_css_class("suggested-action")
+        content = dialog.get_content_area()
+        content.set_spacing(12)
+        for edge in ("top", "bottom", "start", "end"):
+            getattr(content, f"set_margin_{edge}")(16)
+        content.append(Gtk.Label(label="Choose how long to keep the screen awake.", xalign=0,
+                                 wrap=True))
+
+        duration = core.awake_minutes() or 60
+        hours, minutes = divmod(duration, 60)
+        fields = Gtk.Box(spacing=8, halign=Gtk.Align.START)
+        hour_spin = Gtk.SpinButton.new_with_range(0, 999, 1)
+        hour_spin.set_value(hours)
+        hour_spin.set_numeric(True)
+        minute_spin = Gtk.SpinButton.new_with_range(0, 59, 1)
+        minute_spin.set_value(minutes)
+        minute_spin.set_numeric(True)
+        fields.append(Gtk.Label(label="Hours"))
+        fields.append(hour_spin)
+        fields.append(Gtk.Label(label="Minutes"))
+        fields.append(minute_spin)
+        content.append(fields)
+        dialog.hour_spin, dialog.minute_spin = hour_spin, minute_spin
+
+        def respond(_dialog, response):
+            dialog.destroy()
+            if response == Gtk.ResponseType.ACCEPT:
+                total_minutes = hour_spin.get_value_as_int() * 60 + minute_spin.get_value_as_int()
+                if total_minutes <= 0:
+                    self.toasts.add_toast(Adw.Toast(title="Choose a duration greater than zero"))
+                else:
+                    core.keep_awake(total_minutes)
+            self.show_awake()
+
+        dialog.connect("response", respond)
+        self.awake_duration_dialog = dialog
+        dialog.present()
+        return dialog
 
     def save_logtime(self):
         try:
@@ -586,13 +633,14 @@ class Window(Adw.ApplicationWindow):
             self.awake_row.set_selected(0)
             self.awake_row.set_subtitle("The screen locks after you've been away for a while, as usual")
         elif until == core.FOREVER:
-            self.awake_row.set_selected(len(AWAKE_CHOICES) - 1)
+            self.awake_row.set_selected(next(i for i, (minutes, _label) in enumerate(AWAKE_CHOICES)
+                                             if minutes == core.FOREVER))
             self.awake_row.set_subtitle("On until you turn it off or log out. Lock it yourself (Super+L) "
                                         "when you walk away")
         else:
             choices = [m for m, _l in AWAKE_CHOICES]
             minutes = core.awake_minutes()
-            self.awake_row.set_selected(choices.index(minutes) if minutes in choices else 2)
+            self.awake_row.set_selected(choices.index(minutes) if minutes in choices else choices.index("custom"))
             self.awake_row.set_subtitle(GLib.DateTime.new_from_unix_local(int(until)).format(
                 "On until %H:%M. Lock it yourself (Super+L) when you walk away"))
         self.showing_awake = False

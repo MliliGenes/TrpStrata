@@ -47,6 +47,12 @@ def main():
                 assert set(window.section_pages) == {"wallpaper", "appearance", "widgets", "screen", "tools"}
                 assert window.sidebar.get_stack() is window.pages
                 assert window.pages.get_visible_child_name() == "wallpaper"
+                with patch.object(app.core, "keep_awake") as keep_awake:
+                    duration = window.choose_awake_duration()
+                    duration.hour_spin.set_value(3)
+                    duration.minute_spin.set_value(25)
+                    duration.response(Gtk.ResponseType.ACCEPT)
+                    keep_awake.assert_called_once_with(205)
                 for widget, section in ((window.hero, "wallpaper"), (window.rotation_combo, "wallpaper"),
                                         (window.palettes, "appearance"), (window.mode_row, "appearance"),
                                         (window.widget_rows, "widgets"), (window.widget_style_combo, "widgets"),

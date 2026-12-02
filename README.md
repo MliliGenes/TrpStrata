@@ -149,7 +149,8 @@ use the sidebar button in the header to open it.
    You can also drop a picture onto the window, or use *Open a file…*.
 3. **Choose light, dark or auto** under *Appearance → Colours*. Auto is light from 07:00 and dark from 19:00.
 4. **Optional:** a new random wallpaper every few hours, see-through windows, the wallpaper on your
-   lock screen, and *Keep screen awake* while you read or watch something.
+   lock screen, and *Keep screen awake* while you read or watch something. Choose a preset duration
+   or set a custom number of hours and minutes.
 
 To undo everything, use *Tools → Restore original look* or the window menu.
 
