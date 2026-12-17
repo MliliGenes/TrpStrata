@@ -5,7 +5,13 @@ the dominant cast; tiny specks and transparent pixels do not drive the theme.
 """
 import colorsys
 
-EXTRACTION_VERSION = 5
+EXTRACTION_VERSION = 6
+
+THEME_VARIANTS = {
+    "subtle": "neutral",
+    "balanced": "tonal",
+    "vibrant": "vibrant",
+}
 
 GTK_COLOR_ROLES = (
     "accent_color", "accent_bg_color", "accent_fg_color",
@@ -47,6 +53,35 @@ def luminance(hexcolor):
 def contrast(a, b):
     la, lb = sorted((luminance(a), luminance(b)), reverse=True)
     return (la + 0.05) / (lb + 0.05)
+
+
+def validate(p):
+    """Validate a persisted palette before it is allowed to affect the desktop."""
+    required = ("paper", "paper2", "sheet", "ink", "muted", "accent", "on_accent", "ansi")
+    if not isinstance(p, dict):
+        raise ValueError("palette must be an object")
+    for key in required:
+        if key not in p:
+            raise ValueError(f"palette is missing {key}")
+    if not isinstance(p["ansi"], list) or len(p["ansi"]) != 16:
+        raise ValueError("terminal palette must contain 16 colours")
+    colours = [p[key] for key in required if key != "ansi"] + p["ansi"]
+    for colour in colours:
+        if not isinstance(colour, str) or not colour.startswith("#"):
+            raise ValueError("palette contains a non-hex colour")
+        try:
+            hex_to_rgb(colour)
+        except (TypeError, ValueError) as error:
+            raise ValueError("palette contains an invalid hex colour") from error
+    for index, colour in enumerate(p["ansi"]):
+        if contrast(colour, p["paper"]) < 4.5:
+            raise ValueError(f"terminal colour {index} is not readable on the background")
+    for foreground, background in (("ink", "paper"), ("muted", "paper"),
+                                   ("on_accent", "accent")):
+        minimum = 3.0 if foreground == "on_accent" else 4.5
+        if contrast(p[foreground], p[background]) < minimum:
+            raise ValueError(f"{foreground} is not readable on {background}")
+    return True
 
 
 def reach_contrast(h, s, l, against, target, step):
@@ -92,16 +127,16 @@ def hue_distance(a, b):
 
 
 def _terminal_black(background):
-    """Return the darkest neutral ANSI-black ink with visible 3:1 contrast."""
+    """Return a readable neutral for legacy callers that need ANSI black."""
     black = "#111111"
-    if contrast(black, background) >= 3.0:
+    if contrast(black, background) >= 4.5:
         return black
     from .color_extraction import oklch_to_hex
     # On dark terminal backgrounds, strict black is indistinguishable. Walk a
-    # neutral OKLCH ramp and pick the darkest ink that remains visibly separate.
+    # neutral OKLCH ramp and pick the darkest ink that remains readable.
     for step in range(1, 100):
         candidate = oklch_to_hex(step / 100, 0.0, 0.0)
-        if contrast(candidate, background) >= 3.0:
+        if contrast(candidate, background) >= 4.5:
             return candidate
     return "#FFFFFF"
 
@@ -114,22 +149,17 @@ def from_image(path, options=None):
     """
     theme = theme_from_image(path, options)
     result = {}
+    terminal_palettes = theme.get("terminal")
+    if not isinstance(terminal_palettes, dict):
+        terminal_palettes = {}
     for mode, colors in theme["schemes"].items():
-        ramp = theme["accent"]["tonal_ramp"]
-        secondary = theme["secondary"]["hex"] if theme["secondary"] else colors["headerbar_border_color"]
-        tertiary = theme["tertiary"]["hex"] if theme["tertiary"] else colors["hover_bg_color"]
-        # Terminal programs often use ANSI index 0 as foreground text. Never map
-        # that slot to the exact terminal background (which makes "black" output
-        # disappear on dark wallpapers); use the checked muted text tone instead.
-        terminal_black = _terminal_black(colors["window_bg_color"])
-        terminal_bright_black = (colors["muted_fg_color"] if terminal_black != colors["muted_fg_color"]
-                                 else colors["window_fg_color"])
-        ansi = [terminal_black, colors["destructive_color"],
-                colors["success_color"], colors["warning_color"], colors["accent_color"],
-                secondary, tertiary, colors["window_fg_color"],
-                terminal_bright_black, colors["error_color"],
-                colors["success_color"], colors["warning_color"], ramp["80"],
-                secondary, tertiary, "#FFFFFF"]
+        ansi = terminal_palettes.get(mode)
+        if not isinstance(ansi, (list, tuple)) or len(ansi) != 16:
+            # Upgrade-safe fallback for callers supplying an older/custom theme
+            # object without the modern dedicated terminal section.
+            from .color_extraction import build_terminal_palette
+            ansi = build_terminal_palette(colors, mode)
+        ansi = list(ansi)
         result[mode] = {
             # Preserve the modern libadwaita roles in the compatibility object so
             # GTK and widget styles can use the extractor's actual surface ramp.
@@ -148,10 +178,19 @@ def from_image(path, options=None):
             "semantic": {key: value for key, value in colors.items()
                          if key.startswith(("destructive_", "success_", "warning_", "error_"))},
             "tonal_ramps": {name: data["tonal_ramp"] for name, data in
-                            (("accent", theme["accent"]), ("secondary", theme["secondary"]),
-                             ("tertiary", theme["tertiary"])) if data},
+                             (("accent", theme["accent"]), ("secondary", theme["secondary"]),
+                              ("tertiary", theme["tertiary"])) if data},
+            "swatches": [item["hex"] for item in theme.get("palette", [])
+                         if isinstance(item, dict) and isinstance(item.get("hex"), str)],
+            "accent_seed": theme.get("accent", {}).get("hex"),
         }
     return result
+
+
+def extraction_options(config):
+    """Translate user-facing colour controls into extractor options."""
+    variant = THEME_VARIANTS.get(config.get("theme_variant", "balanced"), "tonal")
+    return {"variant": variant, "accent_override": config.get("accent_override") or None}
 
 
 def theme_from_image(path, options=None):
@@ -205,7 +244,7 @@ def build(samples):
     d_base, d_hi = ansi(0.66, 0.76, 0.48)
     d_muted = reach_contrast(tint_h, tint_s * 0.5, 0.60, hsl(tint_h, tint_s * 0.9, 0.14), 4.5, 0.01)
 
-    return {
+    result = {
         "light": {
             "paper": l_paper, "paper2": hsl(tint_h, tint_s, 0.86), "sheet": hsl(tint_h, tint_s, 0.965),
             "ink": l_ink, "muted": l_muted,
@@ -221,6 +260,23 @@ def build(samples):
                      hsl(tint_h, tint_s * 0.5, 0.38), *d_hi, hsl(tint_h, tint_s * 0.3, 0.97)],
         },
     }
+    # Keep the historical HLS adapter's surface colours and public shape, but
+    # give its terminal output the same dedicated readability guarantees as
+    # the modern OKLab extractor.
+    from .color_extraction import build_terminal_palette
+    for mode, colours in result.items():
+        scheme = {
+            "window_bg_color": colours["paper"],
+            "window_fg_color": colours["ink"],
+            "accent_color": colours["accent_text"],
+            "accent_bg_color": colours["accent"],
+            "destructive_color": colours["ansi"][1],
+            "success_color": colours["ansi"][2],
+            "warning_color": colours["ansi"][3],
+            "error_color": colours["ansi"][1],
+        }
+        colours["ansi"] = build_terminal_palette(scheme, mode)
+    return result
 
 
 # --- GTK stylesheet ---------------------------------------------------------------

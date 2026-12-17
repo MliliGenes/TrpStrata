@@ -92,8 +92,20 @@ class SettingsTests(unittest.TestCase):
 
     def test_widget_style_settings_validate_and_default_to_nook(self):
         self.assertEqual(settings.load_config()["widget_style"], "nook")
-        for style in ("nook", "nothing", "google", "apple"):
+        for style in ("nook", "nothing", "google", "apple", "transparent"):
             self.assertEqual(settings.validate("widget_style", style), style)
+
+    def test_theme_controls_validate_and_normalize(self):
+        self.assertEqual(settings.load_config()["theme_variant"], "balanced")
+        for variant in ("subtle", "balanced", "vibrant"):
+            self.assertEqual(settings.validate("theme_variant", variant), variant)
+        self.assertEqual(settings.validate("accent_override", "auto"), "")
+        self.assertEqual(settings.validate("accent_override", "abc"), "#AABBCC")
+        self.assertEqual(settings.validate("accent_override", "#12abEF"), "#12ABEF")
+        for key, value in (("theme_variant", "electric"), ("accent_override", "blue"),
+                           ("accent_override", "#12"), ("accent_override", "#1234567")):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                settings.validate(key, value)
 
     def test_day_and_overnight_schedules(self):
         for hour, start, end, expected in ((7, 7, 19, True), (19, 7, 19, False),
@@ -129,6 +141,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_cli("config", "get", "clock_format").strip(), "%H:%M:%S")
         self.run_cli("config", "set", "widget_style", "google")
         self.assertEqual(self.run_cli("config", "get", "widget_style").strip(), "google")
+        self.run_cli("config", "set", "widget_style", "transparent")
+        self.assertEqual(self.run_cli("config", "get", "widget_style").strip(), "transparent")
         self.run_cli("config", "set", "spotlight_folders", json.dumps([self.temp.name]))
         self.assertEqual(json.loads(self.run_cli("config", "get", "spotlight_folders")), [self.temp.name])
         self.run_cli("clock", "off")
@@ -163,6 +177,16 @@ class CommandTests(unittest.TestCase):
         status = json.loads(self.run_cli("status"))
         self.assertTrue(status["config"]["glass"])
         self.assertEqual(status["config"]["clock_top"], 85)
+
+    def test_cli_redacts_credentials_and_personal_values(self):
+        self.run_cli("config", "set", "lock_password", "do-not-print-this")
+        listing = self.run_cli("config", "list")
+        value = self.run_cli("config", "get", "lock_password")
+        status = self.run_cli("status")
+        for output in (listing, value, status):
+            self.assertNotIn("do-not-print-this", output)
+        self.assertIn("<set>", listing)
+        self.assertEqual(value.strip(), "<set>")
 
 
 if __name__ == "__main__":

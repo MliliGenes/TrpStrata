@@ -169,6 +169,13 @@ window#ws-desktop-widgets decoration,
   border-radius: 0;
 }
 
+/* Audio spectrum bars follow the active wallpaper accent. */
+#ws-desktop-widgets .nook-visualizer-spectrum {
+  min-width: 240px;
+  min-height: 88px;
+  color: @nook_primary;
+}
+
 /* App launcher: a single icon-first dock row, never a card grid. */
 #ws-desktop-widgets .desktop-widget button.nook-dock-item {
   min-width: 64px;

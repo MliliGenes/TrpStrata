@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import uuid
 
-from . import storage
+from . import __version__, storage
 
 APP_ID = "io.github.TrpStrata"
 MARKER = ".trpstrata-install.json"
@@ -24,6 +24,26 @@ def remove_path(path):
         shutil.rmtree(path)
     elif path.exists():
         path.unlink()
+
+
+def recover_install(target):
+    """Recover an interrupted staged install before starting a new update."""
+    target = Path(target)
+    parent = target.parent
+    backups = sorted(parent.glob(".trpstrata-previous-*"),
+                     key=lambda path: path.stat().st_mtime_ns if path.exists() else 0)
+    staging = list(parent.glob(".trpstrata-install-*"))
+    if not (target.exists() or target.is_symlink()) and backups:
+        # The only state in which a backup is authoritative is a missing target:
+        # the process died after moving the old application aside.
+        backups[-1].rename(target)
+        backups = backups[:-1]
+    for path in staging:
+        remove_path(path)
+    # A target that exists means the staged rename completed. Old backups are no
+    # longer needed and can be removed safely on the next invocation.
+    for path in backups:
+        remove_path(path)
 
 
 def publish_link(link, target):
@@ -92,6 +112,7 @@ def install(source, paths, interpreter):
         if not (source / name).exists():
             raise ValueError(f"Missing installation source: {source / name}")
     target.parent.mkdir(parents=True, exist_ok=True)
+    recover_install(target)
     staging = Path(tempfile.mkdtemp(prefix=".trpstrata-install-", dir=target.parent))
     backup = target.with_name(f".trpstrata-previous-{uuid.uuid4().hex}")
     moved = False
@@ -104,7 +125,8 @@ def install(source, paths, interpreter):
         launcher = staging / "trpstrata"
         lines = launcher.read_text().splitlines(keepends=True)
         launcher.write_text(f"#!{interpreter}\n" + "".join(lines[1:]))
-        (staging / MARKER).write_text(json.dumps({"app_id": APP_ID, **asdict(paths)}, indent=2) + "\n")
+        (staging / MARKER).write_text(
+            json.dumps({"app_id": APP_ID, "version": __version__, **asdict(paths)}, indent=2) + "\n")
         migrate_directory(paths.cache_link, paths.cache)
         link_themes(paths)
         if target.exists() or target.is_symlink():

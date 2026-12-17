@@ -70,6 +70,22 @@ class StorageMigrationTests(unittest.TestCase):
         self.assertFalse(source.is_symlink())
         self.assertEqual((source / "keep.txt").read_text(), "keep me")
 
+    def test_interrupted_staged_update_is_recovered_before_installing(self):
+        install_storage.install(self.source, self.paths, sys.executable)
+        target = Path(self.paths.app)
+        backup = target.with_name(".trpstrata-previous-crashed")
+        target.rename(backup)
+        stale_staging = target.parent / ".trpstrata-install-crashed"
+        stale_staging.mkdir()
+        (stale_staging / "partial").write_text("partial")
+
+        (self.source / "trp_strata/__init__.py").write_text("# recovered update\n")
+        install_storage.install(self.source, self.paths, sys.executable)
+
+        self.assertEqual((target / "trp_strata/__init__.py").read_text(), "# recovered update\n")
+        self.assertFalse(backup.exists())
+        self.assertFalse(stale_staging.exists())
+
     def test_uninstall_removes_app_and_cache_but_keeps_shared_themes_and_other_goinfre_data(self):
         install_storage.install(self.source, self.paths, sys.executable)
         other = self.home / "goinfre/another-project"

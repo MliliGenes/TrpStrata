@@ -1,0 +1,188 @@
+/* Wallpaper-first: floating text and controls, with no filled surfaces. */
+@define-color style_text @window_fg_color;
+@define-color style_muted @muted_fg_color;
+@define-color style_accent @accent_color;
+
+window#ws-desktop-widgets,
+window#ws-desktop-widgets decoration,
+#desktop-layout {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+#ws-desktop-widgets .desktop-widget,
+#ws-desktop-widgets .desktop-widget * {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget {
+  color: @style_text;
+  border: none;
+  border-radius: 0;
+  padding: 16px;
+  font-family: "Inter", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  font-size: 14px;
+}
+#ws-desktop-widgets .desktop-widget label {
+  color: inherit;
+  text-shadow: 0 1px 3px alpha(#000000, 0.72);
+}
+#ws-desktop-widgets.layout-edit .desktop-widget {
+  border: 1px solid @style_accent;
+}
+#ws-desktop-widgets .resize-grip { color: @style_accent; }
+
+#ws-desktop-widgets .desktop-widget label.nook-heading {
+  color: @style_text;
+  font-size: 18px;
+  font-weight: 600;
+}
+#ws-desktop-widgets .nook-visualizer-spectrum { color: @style_accent; }
+#ws-desktop-widgets .desktop-widget label.nook-eyebrow,
+#ws-desktop-widgets .desktop-widget label.nook-copy,
+#ws-desktop-widgets .desktop-widget label.nook-status,
+#ws-desktop-widgets .desktop-widget label.nook-path,
+#ws-desktop-widgets .desktop-widget label.nook-period,
+#ws-desktop-widgets .desktop-widget label.clock-date,
+#ws-desktop-widgets .desktop-widget label.nook-calendar-weekday {
+  color: @style_muted;
+  font-size: 12px;
+}
+#ws-desktop-widgets .desktop-widget label.nook-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+#ws-desktop-widgets .desktop-widget label.nook-number,
+#ws-desktop-widgets .desktop-widget label.clock-time,
+#ws-desktop-widgets .desktop-widget label.calendar-day,
+#ws-desktop-widgets .desktop-widget label.metric-value,
+#ws-desktop-widgets .desktop-widget label.logtime-percent,
+#ws-desktop-widgets .desktop-widget label.logtime-hours {
+  color: @style_text;
+  font-weight: 500;
+}
+#ws-desktop-widgets .desktop-widget label.clock-time { font-size: 48px; }
+#ws-desktop-widgets .desktop-widget label.calendar-day { font-size: 36px; }
+#ws-desktop-widgets .desktop-widget label.logtime-hours { font-size: 40px; }
+
+#ws-desktop-widgets .desktop-widget .nook-inset,
+#ws-desktop-widgets .desktop-widget .nook-artwork {
+  color: @style_text;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 8px;
+}
+#ws-desktop-widgets .desktop-widget .nook-calendar-weekday,
+#ws-desktop-widgets .desktop-widget .nook-calendar-cell {
+  min-width: 28px;
+  min-height: 28px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 2px;
+  font-size: 12px;
+}
+#ws-desktop-widgets .desktop-widget .nook-calendar-weekday { color: @style_muted; }
+#ws-desktop-widgets .desktop-widget .nook-calendar-cell { color: @style_text; }
+#ws-desktop-widgets .desktop-widget .nook-calendar-empty { color: @style_muted; }
+#ws-desktop-widgets .desktop-widget .nook-calendar-today {
+  color: @style_accent;
+  border-color: @style_accent;
+  font-weight: 700;
+}
+
+#ws-desktop-widgets .desktop-widget .nook-segment {
+  min-width: 8px;
+  min-height: 8px;
+  background: transparent;
+  border: 1px solid alpha(@style_text, 0.38);
+  border-radius: 9999px;
+}
+#ws-desktop-widgets .desktop-widget .nook-segment-filled {
+  border-color: @style_accent;
+}
+
+#ws-desktop-widgets .desktop-widget button,
+#ws-desktop-widgets .desktop-widget button.nook-dock-item {
+  min-height: 40px;
+  padding: 8px 16px;
+  color: @style_text;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  box-shadow: none;
+  text-shadow: 0 1px 3px alpha(#000000, 0.72);
+  font-family: "Inter", "IBM Plex Sans", "DejaVu Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+#ws-desktop-widgets .desktop-widget button:hover {
+  background: transparent;
+  border-color: alpha(@style_text, 0.55);
+}
+#ws-desktop-widgets .desktop-widget button:focus,
+#ws-desktop-widgets .desktop-widget button.nook-dock-item:focus {
+  outline: 2px solid @style_accent;
+  outline-offset: 2px;
+}
+#ws-desktop-widgets .desktop-widget button:active { background: transparent; }
+#ws-desktop-widgets .desktop-widget button.nook-dock-item {
+  min-width: 64px;
+  min-height: 64px;
+  padding: 4px;
+}
+#ws-desktop-widgets .desktop-widget button:disabled { color: @style_muted; }
+#ws-desktop-widgets .desktop-widget button.nook-primary {
+  color: @style_accent;
+  background: transparent;
+  border-color: @style_accent;
+}
+#ws-desktop-widgets .desktop-widget button.nook-primary:hover { background: transparent; }
+
+#ws-desktop-widgets .desktop-widget entry,
+#ws-desktop-widgets .desktop-widget .search-entry {
+  min-height: 38px;
+  padding: 8px 12px;
+  color: @style_text;
+  background: transparent;
+  border: 1px solid alpha(@style_text, 0.38);
+  border-radius: 0;
+  box-shadow: none;
+  caret-color: @style_accent;
+}
+#ws-desktop-widgets .desktop-widget entry:focus,
+#ws-desktop-widgets .desktop-widget .search-entry:focus {
+  background: transparent;
+  border-color: @style_accent;
+  outline: 1px solid @style_accent;
+}
+#ws-desktop-widgets .desktop-widget scale trough,
+#ws-desktop-widgets .desktop-widget progressbar trough {
+  min-height: 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid alpha(@style_text, 0.38);
+  border-radius: 0;
+  box-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget scale highlight,
+#ws-desktop-widgets .desktop-widget progressbar progress {
+  min-height: 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid @style_accent;
+  border-radius: 0;
+  box-shadow: none;
+}
+#ws-desktop-widgets .desktop-widget scale slider {
+  min-width: 18px;
+  min-height: 18px;
+  background: transparent;
+  border: 2px solid @style_accent;
+  border-radius: 50%;
+  box-shadow: none;
+}

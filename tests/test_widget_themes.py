@@ -28,6 +28,15 @@ class WidgetThemeTests(unittest.TestCase):
         self.assertIn("@define-color style_accent @accent_bg_color", google)
         self.assertIn("@define-color style_tint @accent_bg_color", apple)
 
+    def test_transparent_style_has_no_filled_surfaces(self):
+        css = styles.widget_stylesheet("transparent", "dark")
+        self.assertIn("Transparent", dict(styles.WIDGET_STYLES)["transparent"])
+        self.assertIn("#ws-desktop-widgets .desktop-widget", css)
+        for declaration in (part.strip() for part in css.split(";") if ":" in part):
+            property_name, value = declaration.split(":", 1)
+            if property_name.strip().startswith("background"):
+                self.assertIn(value.strip(), ("transparent", "none"), declaration)
+
     def test_unknown_style_falls_back_to_nook(self):
         self.assertEqual(styles.widget_stylesheet("invalid", "dark"), "")
 

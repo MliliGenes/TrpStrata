@@ -12,6 +12,8 @@ DEFAULT_CONFIG = {
     "dark_from": 19,
     "folder": BUILT_IN,
     "rotate_hours": 0,
+    "theme_variant": "balanced",
+    "accent_override": "",
     "glass": False,
     "terminal": True,
     "lock_screen": True,
@@ -36,12 +38,19 @@ DEFAULT_CONFIG = {
     "spotlight_folders": [],
 }
 
+# These values may be printed by the CLI, so never echo them back verbatim.
+# ``lock_password`` is a credential; the username is personal information that
+# should not end up in a pasted diagnostic report either.
+PRIVATE_CONFIG_KEYS = frozenset(("lock_password", "logtime_username"))
+
 DESCRIPTIONS = {
     "mode": "light, dark or auto",
     "light_from": "Hour light mode begins (0–23)",
     "dark_from": "Hour dark mode begins (0–23); may cross midnight",
     "folder": "Wallpaper folder",
     "rotate_hours": "Hours between random wallpapers (0 disables rotation)",
+    "theme_variant": "Colour character: subtle, balanced or vibrant",
+    "accent_override": "Accent colour: auto or a 3/6-digit hex colour",
     "glass": "Transparent app windows",
     "terminal": "Recolour GNOME Terminal",
     "lock_screen": "Update the lock-screen picture",
@@ -51,7 +60,7 @@ DESCRIPTIONS = {
     "clock_date_format": "strftime date format; empty hides the date",
     "clock_top": "Clock offset below the primary monitor's work area, in pixels",
     "widgets_enabled": "Show the desktop widget layout",
-    "widget_style": "Desktop widget style: nook, nothing, google or apple",
+    "widget_style": "Desktop widget style: nook, nothing, google, apple or transparent",
     "layout_edit": "Arrange mode: drag inside to move, resize any edge/corner, scroll to scale text",
     "layout_grid": "Snap widget positions and sizes to the grid",
     "layout_grid_size": "Grid cell size in pixels (8–128)",
@@ -64,6 +73,36 @@ DESCRIPTIONS = {
     "spotlight_shortcut": "GNOME global shortcut for Spotlight search",
     "spotlight_folders": "Additional folders indexed by Spotlight search",
 }
+
+
+def redacted_value(key, value):
+    """Return a safe display value for CLI output and diagnostic reports."""
+    if key not in PRIVATE_CONFIG_KEYS:
+        return value
+    return "<set>" if value else "<not set>"
+
+
+def redacted_config(config=None, redact_paths=False):
+    """Copy a config object without credentials or optionally personal paths."""
+    config = DEFAULT_CONFIG if config is None else config
+    result = {key: redacted_value(key, value) for key, value in config.items()}
+    if redact_paths:
+        home = os.path.expanduser("~")
+
+        def safe_path(path):
+            if not isinstance(path, str):
+                return path
+            if path == home:
+                return "~"
+            prefix = home + os.sep
+            return "~" + path[len(home):] if path.startswith(prefix) else "<path>"
+
+        if "folder" in result:
+            result["folder"] = safe_path(config.get("folder"))
+        if "spotlight_folders" in result:
+            result["spotlight_folders"] = [safe_path(path)
+                                            for path in config.get("spotlight_folders", [])]
+    return result
 
 
 def validate(key, value):
@@ -110,8 +149,20 @@ def validate(key, value):
             raise ValueError(f"{key} must be a single-line string")
         if key == "mode" and value not in ("light", "dark", "auto"):
             raise ValueError("mode must be light, dark or auto")
-        if key == "widget_style" and value not in ("nook", "nothing", "google", "apple"):
-            raise ValueError("widget_style must be nook, nothing, google or apple")
+        if key == "widget_style" and value not in ("nook", "nothing", "google", "apple", "transparent"):
+            raise ValueError("widget_style must be nook, nothing, google, apple or transparent")
+        if key == "theme_variant" and value not in ("subtle", "balanced", "vibrant"):
+            raise ValueError("theme_variant must be subtle, balanced or vibrant")
+        if key == "accent_override":
+            value = value.strip()
+            if value.lower() in ("", "auto", "automatic"):
+                return ""
+            if not re.fullmatch(r"#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", value):
+                raise ValueError("accent_override must be auto or a 3/6-digit hex colour")
+            digits = value.lstrip("#")
+            if len(digits) == 3:
+                digits = "".join(char * 2 for char in digits)
+            value = "#" + digits.upper()
         if key == "logtime_username":
             value = value.strip()
             if value and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):

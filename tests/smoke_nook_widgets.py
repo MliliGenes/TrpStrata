@@ -51,6 +51,8 @@ STATE = {
         {"id": "Next", "icon": "forward-step", "label": "NEXT", "enabled": True, "primary": False},
     ],
     "hint": "No matching applications.", "show_hint": True,
+    "bars": [0.04, 0.12, 0.3, 0.7, 0.42, 0.16, 0.08, 0.25, 0.6, 0.9, 0.4, 0.12,
+             0.08, 0.2, 0.45, 0.72, 0.3, 0.11, 0.18, 0.5, 0.8, 0.35, 0.14, 0.05],
 }
 
 
@@ -132,7 +134,7 @@ def main():
     window = Gtk.OffscreenWindow()
     window.set_name("ws-desktop-widgets")
     packages = sorted((source.parent.parent / "widget_packages").glob("*/view.json"))
-    assert len(packages) == 12
+    assert len(packages) == 13
     rendered = []
     try:
         for path in packages:
@@ -182,6 +184,12 @@ def main():
                 assert count_class(renderer.root, "nook-segment") == 36
             if path.parent.name == "logtime":
                 assert count_class(renderer.root, "nook-segment") == 16
+            if path.parent.name == "visualizer":
+                spectrum = renderer.find("spectrum")
+                assert isinstance(spectrum, Gtk.DrawingArea)
+                request = spectrum.get_size_request()
+                assert request[0] >= 240
+                assert request[1] >= 88
             if path.parent.name == "clock":
                 family = renderer.find("time").get_style_context().get_font(Gtk.StateFlags.NORMAL).get_family()
                 assert "Pixelify Sans" in family, family
@@ -192,7 +200,7 @@ def main():
         window.destroy()
         Gtk.StyleContext.remove_provider_for_screen(screen, theme)
         Gtk.StyleContext.remove_provider_for_screen(screen, utilities)
-    print("Nook GTK render: all 12 built-ins have opaque square cards, Nook typography and segmented meters")
+    print(f"Nook GTK render: all {len(packages)} built-ins have opaque square cards and Nook styling")
 
 
 if __name__ == "__main__":

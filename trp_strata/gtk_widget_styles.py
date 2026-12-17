@@ -39,11 +39,12 @@ def apply(widget, kind, props):
         context.add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 10)
         widget.structured_provider = provider
         widget.structured_style = dict(style)
-    if kind in ("image", "icon"):
+    if kind in ("image", "icon", "spectrum"):
         context = widget.get_style_context()
-        default = 16 if kind == "icon" else 1
+        default = {"icon": 16, "spectrum": 240}.get(kind, 1)
+        default_height = 88 if kind == "spectrum" else default
         width = context.get_property("min-width", widget.get_state_flags()) or default
-        height = context.get_property("min-height", widget.get_state_flags()) or default
+        height = context.get_property("min-height", widget.get_state_flags()) or default_height
     else:
         width = height = -1
     widget.set_size_request(round(style.get("width", width)), round(style.get("height", height)))

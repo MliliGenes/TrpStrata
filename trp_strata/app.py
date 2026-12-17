@@ -64,6 +64,14 @@ def swatch(colour):
     return area
 
 
+def accent_button(colour, activate):
+    """Make a compact, keyboard-accessible wallpaper accent choice."""
+    button = Gtk.Button(child=swatch(colour), tooltip_text=f"Use {colour} as the accent",
+                        css_classes=["flat"])
+    button.connect("clicked", lambda *_: activate(colour))
+    return button
+
+
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="trpStrata", default_width=1040, default_height=760)
@@ -88,8 +96,16 @@ class Window(Adw.ApplicationWindow):
         self.section_pages = {}
         now, library = self.build_now(), self.build_library()
         groups = self.build_options()
-        palette_group = Adw.PreferencesGroup(title="Wallpaper palette", description="Colours extracted from your current background.")
+        palette_group = Adw.PreferencesGroup(
+            title="Wallpaper palette",
+            description="Colours extracted from your current background. Choose an accent below or keep it automatic.")
         palette_group.add(self.palettes)
+        accent_row = Adw.ActionRow(title="Accent colour",
+                                   subtitle="Use a sampled wallpaper colour for buttons and highlights.")
+        auto = Gtk.Button(label="Auto", valign=Gtk.Align.CENTER)
+        auto.connect("clicked", lambda *_: self.choose_accent(""))
+        accent_row.add_suffix(auto)
+        palette_group.add(accent_row)
         self.add_section("wallpaper", "Wallpaper", "Choose your background and how often it changes.",
                          now, library, groups["rotation"])
         self.add_section("appearance", "Appearance", "Match your applications and terminal to your wallpaper.",
@@ -256,6 +272,15 @@ class Window(Adw.ApplicationWindow):
             modes.append(button)
         mode_row.add_suffix(modes)
         look.add(mode_row)
+        variant_row = Adw.ComboRow(
+            title="Colour character",
+            subtitle="Choose subtle, balanced or vibrant wallpaper colours",
+            model=Gtk.StringList.new(["Subtle", "Balanced", "Vibrant"]),
+        )
+        variant_row.set_selected(("subtle", "balanced", "vibrant").index(self.config["theme_variant"]))
+        variant_row.connect("notify::selected", self.on_variant)
+        self.variant_combo = variant_row
+        look.add(variant_row)
         look.add(self.switch_row("See-through windows", "Let the wallpaper show behind app windows", "glass"))
         look.add(self.switch_row("Recolour the Terminal", "Adds a “trpStrata” profile to GNOME Terminal",
                                  "terminal"))
@@ -672,6 +697,7 @@ class Window(Adw.ApplicationWindow):
         try:
             for mode, button in self.mode_buttons.items():
                 button.set_active(self.config["mode"] == mode)
+            self.variant_combo.set_selected(("subtle", "balanced", "vibrant").index(self.config["theme_variant"]))
             self.widget_style_combo.set_selected(next(
                 index for index, (name, _label) in enumerate(styles.WIDGET_STYLES)
                 if name == self.config["widget_style"]
@@ -727,6 +753,20 @@ class Window(Adw.ApplicationWindow):
             colours = [pal[k] for k in SWATCHES] + pal["ansi"][1:7]
             for x, colour in enumerate(colours):
                 self.palettes.attach(swatch(colour), x + 1, y, 1, 1)
+
+        palette = state.get("palette", {}).get("light") or state.get("palette", {}).get("dark")
+        candidates = palette.get("swatches", []) if palette else []
+        if candidates:
+            row = 2
+            self.palettes.attach(Gtk.Label(label="Accents", xalign=0,
+                                           css_classes=["caption", "dim-label"], width_chars=5),
+                                 0, row, 1, 1)
+            selected = (self.config.get("accent_override") or "").upper()
+            for x, colour in enumerate(candidates):
+                button = accent_button(colour, self.choose_accent)
+                if selected and colour.upper() == selected:
+                    button.add_css_class("suggested-action")
+                self.palettes.attach(button, x + 1, row, 1, 1)
 
         current = os.path.realpath(path) if path else None
         for p, button in self.thumbs.items():
@@ -830,6 +870,18 @@ class Window(Adw.ApplicationWindow):
         index = row.get_selected()
         if 0 <= index < len(styles.WIDGET_STYLES):
             self.save(widget_style=styles.WIDGET_STYLES[index][0])
+
+    def on_variant(self, row, _property):
+        index = row.get_selected()
+        variants = ("subtle", "balanced", "vibrant")
+        if 0 <= index < len(variants) and self.config["theme_variant"] != variants[index]:
+            self.save(recolour=True, theme_variant=variants[index])
+
+    def choose_accent(self, colour):
+        value = colour.upper() if colour else ""
+        if self.config.get("accent_override", "").upper() == value:
+            return
+        self.save(recolour=True, accent_override=value)
 
     def on_mode(self, button, mode):
         if button.get_active() and self.config["mode"] != mode:

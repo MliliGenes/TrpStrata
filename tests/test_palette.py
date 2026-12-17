@@ -25,9 +25,13 @@ class PaletteTests(unittest.TestCase):
             self.assertEqual(output["muted"], colors["muted_fg_color"])
             self.assertEqual(output["border"], colors["headerbar_border_color"])
             self.assertNotEqual(output["muted"], output["border"])
-            self.assertGreaterEqual(palette.contrast(output["ansi"][0], output["paper"]), 3.0)
-            self.assertGreaterEqual(palette.contrast(output["ansi"][8], output["paper"]), 3.0)
+            self.assertEqual(output["swatches"], [item["hex"] for item in theme["palette"]])
+            self.assertEqual(output["accent_seed"], theme["accent"]["hex"])
+            for index, colour in enumerate(output["ansi"]):
+                self.assertGreaterEqual(palette.contrast(colour, output["paper"]), 4.5,
+                                        (mode, index, colour, output["paper"]))
             self.assertNotEqual(output["ansi"][0], output["paper"])
+            self.assertEqual(output["ansi"], theme["terminal"][mode])
 
         css = palette.gtk_css(adapted["dark"], True, False)
         for role in ("accent_bg_color", "accent_fg_color", "card_bg_color",
@@ -38,6 +42,49 @@ class PaletteTests(unittest.TestCase):
         for rgb in ((0, 0, 0), (1, 1, 1), (1, 0, 0), (0, 1, 0), (0, 0, 1), (.3, .5, .8)):
             for actual, expected in zip(from_oklab(to_oklab(rgb)), rgb):
                 self.assertAlmostEqual(actual, expected, places=5)
+
+    def test_terminal_palette_is_readable_in_both_modes(self):
+        theme = color_extraction.build_theme(
+            [(18 / 255, 18 / 255, 18 / 255)] * 95
+            + [(242 / 255, 235 / 255, 224 / 255)] * 4
+            + [(1.0, 90 / 255, 31 / 255)] * 1)
+        for mode, scheme in theme["schemes"].items():
+            ansi = theme["terminal"][mode]
+            self.assertEqual(len(ansi), 16)
+            for index, colour in enumerate(ansi):
+                with self.subTest(mode=mode, index=index):
+                    self.assertGreaterEqual(palette.contrast(
+                        colour, scheme["window_bg_color"]), 4.5)
+            # These are the two historically broken cases: black on a dark
+            # wallpaper and white on a light wallpaper.
+            if mode == "dark":
+                self.assertGreaterEqual(palette.contrast(
+                    ansi[0], scheme["window_bg_color"]), 4.5)
+            else:
+                self.assertNotEqual(ansi[15], "#FFFFFF")
+
+    def test_legacy_builder_also_repairs_terminal_foregrounds(self):
+        for mode, theme in palette.build([(210, .8, .5)] * 100).items():
+            for index, colour in enumerate(theme["ansi"]):
+                with self.subTest(mode=mode, index=index):
+                    self.assertGreaterEqual(palette.contrast(colour, theme["paper"]), 4.5)
+
+    def test_persisted_palette_validation_rejects_unreadable_terminal_slot(self):
+        theme = color_extraction.build_theme([(18 / 255, 18 / 255, 18 / 255)] * 20)
+        persisted = {
+            "paper": theme["schemes"]["dark"]["window_bg_color"],
+            "paper2": theme["schemes"]["dark"]["headerbar_bg_color"],
+            "sheet": theme["schemes"]["dark"]["card_bg_color"],
+            "ink": theme["schemes"]["dark"]["window_fg_color"],
+            "muted": theme["schemes"]["dark"]["muted_fg_color"],
+            "accent": theme["schemes"]["dark"]["accent_bg_color"],
+            "on_accent": theme["schemes"]["dark"]["accent_fg_color"],
+            "ansi": list(theme["terminal"]["dark"]),
+        }
+        palette.validate(persisted)
+        persisted["ansi"][0] = "#000000"
+        with self.assertRaises(ValueError):
+            palette.validate(persisted)
 
     def test_tiny_specks_do_not_replace_main_accent(self):
         samples = [(210, .6, .5)] * 995 + [(0, 1, .5)] * 5
@@ -132,6 +179,22 @@ class PaletteTests(unittest.TestCase):
             with patch.object(palette, "from_image") as extract:
                 core._refresh_palette(state)
                 extract.assert_not_called()
+
+    def test_palette_refresh_reacts_to_user_colour_controls(self):
+        try:
+            from trp_strata import core
+        except ImportError:
+            self.skipTest("Gio is unavailable")
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "wallpaper.png"
+            source.write_bytes(b"placeholder; image decoding is mocked")
+            state = {"still": str(source), "palette": palette.build([]),
+                     "palette_version": palette.EXTRACTION_VERSION,
+                     "palette_options": {"variant": "tonal", "accent_override": None}}
+            with patch.object(palette, "from_image", return_value=palette.build([])) as extract:
+                core._refresh_palette(state, {"theme_variant": "vibrant", "accent_override": "#12ABEF"})
+            extract.assert_called_once_with(
+                str(source), {"variant": "vibrant", "accent_override": "#12ABEF"})
 
 
 if __name__ == "__main__":

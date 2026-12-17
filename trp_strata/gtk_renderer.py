@@ -123,6 +123,38 @@ class Renderer:
             PangoCairo.show_layout(cr, label)
         return False
 
+    @staticmethod
+    def size_spectrum(area, *_args):
+        style = area.get_style_context()
+        width = max(240, style.get_property("min-width", Gtk.StateFlags.NORMAL))
+        height = max(88, style.get_property("min-height", Gtk.StateFlags.NORMAL))
+        if area.get_size_request() != (width, height):
+            area.set_size_request(width, height)
+
+    @staticmethod
+    def draw_spectrum(area, cr, mounted):
+        width, height = area.get_allocated_width(), area.get_allocated_height()
+        values = mounted.element.props["values"]
+        if width <= 0 or height <= 0 or not values:
+            return False
+        color = area.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+        count = len(values)
+        gap = max(2.0, min(4.0, width / (count * 5)))
+        bar_width = max(1.0, (width - gap * (count - 1)) / count)
+        baseline = height - 2
+        for index, value in enumerate(values):
+            x = index * (bar_width + gap)
+            cr.set_source_rgba(color.red, color.green, color.blue, .16)
+            cr.rectangle(x, baseline - 2, bar_width, 2)
+            cr.fill()
+            if value <= 0:
+                continue
+            bar_height = max(2.0, (height - 8) * value)
+            cr.set_source_rgba(color.red, color.green, color.blue, .38 + .62 * value)
+            cr.rectangle(x, baseline - bar_height, bar_width, bar_height)
+            cr.fill()
+        return False
+
     @property
     def visible(self):
         return self.root is not None and self.root.visible
@@ -153,6 +185,11 @@ class Renderer:
                 widget.get_style_context().add_class("widget-image")
                 widget.connect("style-updated", self.size_ring)
                 widget.connect("draw", self.draw_image)
+            elif element.kind == "spectrum":
+                widget = Gtk.DrawingArea()
+                widget.get_style_context().add_class("widget-spectrum")
+                widget.connect("style-updated", self.size_spectrum)
+                widget.connect("draw", lambda area, cr: self.draw_spectrum(area, cr, mounted))
             elif element.kind == "text":
                 widget = Gtk.Label()
             elif element.kind == "search":
@@ -310,6 +347,8 @@ class Renderer:
                 widget.set_tooltip_text(props["tooltip"] or None)
                 widget.get_accessible().set_name(props["tooltip"] or props["text"])
             elif element.kind == "ring":
+                widget.queue_draw()
+            elif element.kind == "spectrum":
                 widget.queue_draw()
             elif element.kind == "progress":
                 widget.set_fraction(props["value"])

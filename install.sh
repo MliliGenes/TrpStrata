@@ -22,7 +22,10 @@ say() { printf '\033[1m%s\033[0m\n' "$*"; }
 # Homebrew, conda, pyenv or a virtualenv usually can't, even when it comes first in PATH.
 has_gtk() {
 	# the window (GTK 4) and the desktop helper (GDK 3 + cairo) run as separate processes: check each
-	"$1" - 2>/dev/null <<'PY' && "$1" - 2>/dev/null <<'PY2'
+	# Dependency probing must not connect to the user's display: a stale/unreachable DISPLAY can
+	# make GTK initialization wait indefinitely even though the bindings are installed.
+	env DISPLAY= WAYLAND_DISPLAY= GDK_BACKEND= "$1" - 2>/dev/null <<'PY' && \
+		env DISPLAY= WAYLAND_DISPLAY= GDK_BACKEND= "$1" - 2>/dev/null <<'PY2'
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw
@@ -49,7 +52,7 @@ if [ -z "$PYTHON" ]; then
 	exit 1
 fi
 if [ "${XDG_SESSION_TYPE:-x11}" != x11 ]; then
-	echo "Note: you're on $XDG_SESSION_TYPE; still wallpapers are native, but widgets and video playback need X11." >&2
+	echo "Note: you're on $XDG_SESSION_TYPE; native wallpapers, themes and terminal colours work, but widgets and video playback need X11." >&2
 fi
 command -v cvlc >/dev/null || echo "Note: VLC isn't installed, so videos will use their static poster frame (pictures work)." >&2
 

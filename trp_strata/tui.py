@@ -11,11 +11,12 @@ import tempfile
 import textwrap
 import time
 
-from . import layout, media, settings, storage, styles
+from . import layout, media, session, settings, storage, styles
 
 PAGES = ("Wallpapers", "Appearance", "Widgets", "Screen", "Tools")
 LABELS = {
     "mode": "Colour mode", "light_from": "Light from (hour)", "dark_from": "Dark from (hour)",
+    "theme_variant": "Colour character", "accent_override": "Accent colour",
     "glass": "Transparent windows", "terminal": "Recolour Terminal", "lock_screen": "Lock-screen picture",
     "clock": "Desktop clock", "clock_format": "Time format", "clock_date_format": "Date format",
     "clock_top": "Distance below top panel", "folder": "Wallpaper folder", "rotate_hours": "Rotate every (hours)",
@@ -27,7 +28,8 @@ LABELS = {
     "lock_password": "Lock-screen password",
     "logtime_username": "Logtime username", "logtime_goal": "Logtime goal (hours)",
 }
-CHOICES = {"mode": ("light", "dark", "auto"), "awake_method": ("mouse", "inhibit"),
+CHOICES = {"mode": ("light", "dark", "auto"), "theme_variant": ("subtle", "balanced", "vibrant"),
+           "awake_method": ("mouse", "inhibit"),
            "widget_style": tuple(name for name, _label in styles.WIDGET_STYLES)}
 
 
@@ -131,7 +133,7 @@ class Panel:
         value = self.config[key]
         display = ("On" if value else "Off") if isinstance(value, bool) else str(value)
         if display == "":
-            display = "(hidden)"
+            display = "Auto" if key == "accent_override" else "(hidden)"
         return Item(LABELS[key], display, settings.DESCRIPTIONS[key], setting=key)
 
     def items(self):
@@ -150,7 +152,7 @@ class Panel:
                 rows.append(Item("No matching wallpapers", detail="Change folder, open a file, or clear the search."))
             return rows
         keys = {
-            1: ("mode", "glass", "terminal", "lock_screen", "light_from", "dark_from"),
+            1: ("mode", "theme_variant", "accent_override", "glass", "terminal", "lock_screen", "light_from", "dark_from"),
             2: ("clock", "clock_format", "clock_date_format", "clock_top", "widgets_enabled", "widget_style", "layout_edit", "layout_grid", "layout_grid_size", "layout_grid_gap", "lock_password", "logtime_username", "logtime_goal"),
             3: ("awake_method", "awake_interval"),
         }
@@ -266,8 +268,17 @@ class Panel:
         state_path = self.state.get("wallpaper")
         lines += ["", "── DESKTOP ──", Path(state_path).name if state_path else "No wallpaper selected",
                   f"Colour mode: {self.config['mode']}", f"Clock: {'on' if self.clock_active else 'off'}"]
-        if not os.environ.get("DISPLAY"):
-            lines += ["", "No X11 display. Saved preferences apply at your next desktop session."]
+        if not session.graphical():
+            kind = session.session_type()
+            if kind == "x11":
+                message = "No X11 display. Saved preferences apply at the next desktop session."
+            elif kind == "wayland":
+                message = "No Wayland display. Saved preferences apply at the next desktop session."
+            else:
+                message = "No graphical session. Saved preferences apply at the next desktop session."
+            lines += ["", message]
+        elif not session.supports_desktop_layer():
+            lines += ["", "Wayland session: wallpaper, themes and terminal work; widgets/video need X11."]
         return lines
 
     def draw(self):
@@ -278,7 +289,10 @@ class Panel:
             self.text(2, 1, "Resize to at least 60 columns x 16 rows. Q quits.")
             self.screen.refresh()
             return
-        self.text(0, max(20, width - 34), "GNOME / X11" if os.environ.get("DISPLAY") else "configuration only", curses.A_DIM)
+        label = ("GNOME / X11" if session.supports_desktop_layer() else
+                 "GNOME / Wayland" if session.graphical() and session.session_type() == "wayland" else
+                 "configuration only")
+        self.text(0, max(20, width - 34), label, curses.A_DIM)
         left, body, status, collapsed, active, log = self.layout()
         rows = self.items()
         self.selected = max(0, min(self.selected, len(rows) - 1))

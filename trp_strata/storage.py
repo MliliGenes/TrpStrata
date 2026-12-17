@@ -13,6 +13,7 @@ CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, "
 CACHE_DIR = PATHS.cache
 CONFIG = os.path.join(CONFIG_DIR, "config.json")
 STATE = os.path.join(CONFIG_DIR, "state.json")
+APPLY_JOURNAL = os.path.join(CONFIG_DIR, "apply-journal.json")
 ORIGINALS = os.path.join(CONFIG_DIR, "originals.json")
 THEME_CSS = os.path.join(CONFIG_DIR, "theme.css")
 APP_CSS = os.path.join(CONFIG_DIR, "app.css")

@@ -88,6 +88,22 @@ class SystemThemeIntegrationTests(unittest.TestCase):
             core._apply_system_theme(palette.build([])["light"])
             self.assertNotIn(system_theme.SHELL_SCHEMA, [call.args[0] for call in setting.call_args_list])
 
+    def test_failed_apply_retries_the_last_good_state(self):
+        core = self.core
+        state = {"still": "", "palette": {"light": {}, "dark": {}}}
+        with patch.object(core, "locked", return_value=nullcontext()), \
+                patch.object(core, "_recover_apply_locked"), \
+                patch.object(core, "load_state", return_value=state), \
+                patch.object(core, "load_config", return_value={"terminal": False}), \
+                patch.object(core, "_save_originals"), \
+                patch.object(core, "_write_apply_journal"), \
+                patch.object(core, "_remove_apply_journal") as remove, \
+                patch.object(core, "_apply_theme_locked", side_effect=[RuntimeError("broken"), None]) as apply:
+            with self.assertRaisesRegex(RuntimeError, "broken"):
+                core.apply_theme()
+        self.assertEqual(apply.call_count, 2)
+        remove.assert_called_once_with()
+
     def test_restore_returns_system_settings_and_removes_generated_icons(self):
         core = self.core
         saved = {"org.gnome.desktop.interface icon-theme": "'Yaru'",

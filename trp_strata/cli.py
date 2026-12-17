@@ -4,12 +4,13 @@ import json
 import os
 import sys
 
-from . import settings, storage
+from . import __version__, settings, storage
 
 
 def parser():
     result = argparse.ArgumentParser(prog="trpstrata", description="Wallpaper, desktop colours and CSS-styled widgets.",
                                      epilog="Search shortcut: trpstrata search --toggle")
+    result.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = result.add_subparsers(dest="command")
     commands.add_parser("search", help="Open Spotlight search").add_argument("--toggle", action="store_true")
     for name, help_text in {
@@ -25,6 +26,8 @@ def parser():
         "uninstall": "Restore settings and remove the installed app",
     }.items():
         commands.add_parser(name, help=help_text)
+    doctor = commands.add_parser("doctor", help="Check dependencies, state and desktop integration")
+    doctor.add_argument("--json", action="store_true", help="Print a machine-readable report")
     commands.add_parser("set", help="Use an image or video").add_argument("file")
     commands.add_parser("awake", help="Keep awake: minutes, on, or off").add_argument("duration", nargs="?", default="60")
     commands.add_parser("clock", help="Show or hide the desktop clock").add_argument("action", choices=("on", "off", "toggle"), nargs="?", default="toggle")
@@ -48,10 +51,27 @@ def parser():
 
 def apply_config():
     # Headless edits take effect at the next helper startup. Live helpers watch config.json.
-    if os.environ.get("DISPLAY"):
+    from . import session
+    if session.graphical():
         from . import core
         core.apply_theme()
-        core.start_helper()
+        if session.supports_desktop_layer():
+            core.start_helper()
+
+
+def _redacted_state(state):
+    """Remove personal directory prefixes from status output."""
+    result = dict(state or {})
+    home = os.path.expanduser("~")
+    for key in ("wallpaper", "still"):
+        value = result.get(key)
+        if not isinstance(value, str):
+            continue
+        if value == home or value.startswith(home + os.sep):
+            result[key] = "~" + value[len(home):]
+        elif os.path.isabs(value):
+            result[key] = "<path>"
+    return result
 
 
 def main(argv=None):
@@ -67,6 +87,9 @@ def main(argv=None):
             if not script.is_file():
                 raise ValueError("Uninstaller is missing. Update trpStrata and try again.")
             os.execv("/bin/bash", ["bash", str(script)])
+        if command == "doctor":
+            from . import diagnostics
+            return diagnostics.main(args.json)
         if command == "widget":
             from .widget_builtin_views import VIEWS, document
             if args.action == "list":
@@ -151,7 +174,7 @@ def main(argv=None):
             if action == "path":
                 print(storage.CONFIG)
             elif action == "get":
-                value = settings.load_config()[args.key]
+                value = settings.redacted_config(settings.load_config())[args.key]
                 print(value if isinstance(value, str) else json.dumps(value))
             elif action in ("set", "reset"):
                 if action == "set":
@@ -165,13 +188,16 @@ def main(argv=None):
                 else:
                     config = settings.reset_config(args.key)
                 apply_config()
-                print(json.dumps(config[args.key] if args.key else config, indent=2))
+                output = settings.redacted_config(config, redact_paths=True)
+                print(json.dumps(output[args.key] if args.key else output, indent=2))
             else:
-                for key, value in settings.load_config().items():
+                config = settings.redacted_config(settings.load_config())
+                for key, value in config.items():
                     print(f"{key:20} {json.dumps(value):32} {settings.DESCRIPTIONS[key]}")
             return 0
         if command == "status":
-            print(json.dumps({"config": settings.load_config(), "state": storage.read_json(storage.STATE, {}),
+            print(json.dumps({"config": settings.redacted_config(settings.load_config(), redact_paths=True),
+                              "state": _redacted_state(storage.read_json(storage.STATE, {})),
                               "awake": storage.read_json(storage.AWAKE, {})}, indent=2))
             return 0
         if command == "shell-init":
@@ -200,6 +226,12 @@ def main(argv=None):
             from . import spotlight_app
             return spotlight_app.main(toggle=True)
         if command == "desktop":
+            from . import session
+            if not session.supports_desktop_layer():
+                print("trpstrata: desktop widgets and video wallpapers need an X11 session; "
+                      "native wallpaper, themes and terminal colours remain available.",
+                      file=sys.stderr)
+                return 0
             from . import desktop
             return desktop.main()
 

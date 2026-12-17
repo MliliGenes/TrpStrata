@@ -182,6 +182,18 @@ def Image(data=None, *, class_name="", visible=True, expand=False, align="center
     return Element("image", props, key=key)
 
 
+def Spectrum(values, *, class_name="", visible=True, expand=True, align="fill", key=None):
+    """A compact, theme-coloured audio spectrum rendered by the native host."""
+    if not isinstance(values, (list, tuple)) or not 1 <= len(values) <= 64:
+        raise ValueError("Spectrum needs between 1 and 64 bar values")
+    values = tuple(float(value) for value in values)
+    if any(not math.isfinite(value) or not 0 <= value <= 1 for value in values):
+        raise ValueError("Spectrum bar values must be finite numbers between 0 and 1")
+    props = _props(class_name, visible, expand, align)
+    props["values"] = values
+    return Element("spectrum", props, key=key)
+
+
 def Ring(value, *children, class_name="", visible=True, expand=False, align="center", key=None):
     """A 270-degree progress arc surrounding ordinary component children."""
     props = Progress(value, class_name=class_name, visible=visible, expand=expand, align=align).props
@@ -206,6 +218,7 @@ def _styled(factory):
 # All primitive components share the same structured style contract.
 Column, Row, Text, Progress, Button, Icon, Search, Slider, Image, Ring, Grid = (
     _styled(factory) for factory in (Column, Row, Text, Progress, Button, Icon, Search, Slider, Image, Ring, Grid))
+Spectrum = _styled(Spectrum)
 Box = Column
 
 
@@ -223,7 +236,7 @@ def resolve(element, _depth=0):
         result = resolve(element.kind(**element.props), _depth + 1)
         return replace(result, key=element.key if element.key is not None else result.key,
                        identity=(element.kind, *result.identity))
-    if element.kind not in ("column", "row", "grid", "text", "progress", "button", "ring", "image", "icon", "search", "slider"):
+    if element.kind not in ("column", "row", "grid", "text", "progress", "button", "ring", "image", "icon", "search", "slider", "spectrum"):
         raise ValueError(f"Unknown element: {element.kind}")
     children = tuple(resolve(child, _depth + 1) for child in element.children)
     keys = [child.key for child in children if child.key is not None]

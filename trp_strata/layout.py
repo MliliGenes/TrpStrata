@@ -18,7 +18,7 @@ ANCHORS = tuple(f"{vertical}-{horizontal}" for vertical in ("top", "center", "bo
                 for horizontal in ("left", "center", "right"))
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*\Z")
 MODULE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
-AUTO_COMPONENTS = ("NowPlaying", "Launcher", "FileSearch", "QuickLinks", "Volume", "Brightness")
+AUTO_COMPONENTS = ("NowPlaying", "Launcher", "FileSearch", "QuickLinks", "Volume", "Brightness", "Visualizer")
 log = logging.getLogger(__name__)
 
 
@@ -109,7 +109,7 @@ def ensure_layout():
         else:
             current_default = json.loads(DEFAULT_FILE.read_text())
             existing = storage.read_json(storage.LAYOUT, {})
-            additions = ("NowPlaying", "Logtime", "Launcher", "FileSearch", "QuickLinks", "Volume", "Brightness")
+            additions = ("NowPlaying", "Logtime", "Launcher", "FileSearch", "QuickLinks", "Volume", "Brightness", "Visualizer")
             for omitted in itertools.chain.from_iterable(itertools.combinations(additions, size)
                                                           for size in range(1, len(additions) + 1)):
                 previous_default = {**current_default, "widgets": [entry for entry in current_default["widgets"]
@@ -249,7 +249,7 @@ def set_enabled(widget_id, enabled):
 
 
 def widget_title(placement):
-    title = placement.props.get("title") or {"Clock": "Clock", "Calendar": "Calendar", "System": "System stats", "Notes": "Notes", "NowPlaying": "Now playing", "Launcher": "App launcher", "FileSearch": "File search", "QuickLinks": "Quick links"}.get(placement.component, placement.component)
+    title = placement.props.get("title") or {"Clock": "Clock", "Calendar": "Calendar", "System": "System stats", "Notes": "Notes", "NowPlaying": "Now playing", "Launcher": "App launcher", "FileSearch": "File search", "QuickLinks": "Quick links", "Visualizer": "Music visualizer"}.get(placement.component, placement.component)
     return str(title) if placement.id.replace("-", "").lower() == placement.component.lower() else f"{title} ({placement.id})"
 
 

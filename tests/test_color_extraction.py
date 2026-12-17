@@ -142,6 +142,17 @@ class ThemeExtractionTests(unittest.TestCase):
                 self.assertIn(color, palette)
             self.assert_theme_accessible(theme)
 
+    def test_colour_character_changes_the_applied_accent(self):
+        themes = {variant: _nook_theme(options={"variant": variant})
+                  for variant in ("neutral", "tonal", "vibrant")}
+        self.assertEqual(themes["tonal"]["schemes"]["dark"]["accent_bg_color"], "#FF5A1F")
+        self.assertNotEqual(themes["neutral"]["schemes"]["dark"]["accent_bg_color"],
+                            themes["tonal"]["schemes"]["dark"]["accent_bg_color"])
+        self.assertNotEqual(themes["vibrant"]["schemes"]["dark"]["accent_bg_color"],
+                            themes["tonal"]["schemes"]["dark"]["accent_bg_color"])
+        for theme in themes.values():
+            self.assert_theme_accessible(theme)
+
     def test_scale_changes_keep_accent_and_twenty_runs_are_byte_deterministic(self):
         neutral, chroma = _weighted_theme_data(NOOK_COLORS)
         baseline = extraction.export_json(extraction.build_theme(
@@ -160,11 +171,23 @@ class ThemeExtractionTests(unittest.TestCase):
     def test_removed_orange_uses_neutral_fallback_not_a_hallucinated_accent(self):
         colors = [entry for entry in NOOK_COLORS if entry[0] != "#FF5A1F"]
         theme = _nook_theme(colors)
-        self.assertEqual(theme["accent"]["hex"], extraction.DEFAULT_ACCENT)
         self.assertEqual(theme["accent"]["tier"], 0)
+        self.assertLess(theme["accent"]["chroma"], 0.01)
+        self.assertNotEqual(theme["accent"]["hex"], "#3584E4")
         self.assertEqual(theme["schemes"]["dark"]["window_bg_color"], "#111111")
         self.assertNotIn("#FF5A1F", {item["hex"] for item in theme["palette"]})
         self.assertIsNone(theme["secondary"])
+
+    def test_neutral_fallback_shade_tracks_dominant_wallpaper_tone(self):
+        dark = _nook_theme([("#111111", 0.9), ("#F3EFE6", 0.1)])
+        light = _nook_theme([("#F3EFE6", 0.9), ("#111111", 0.1)])
+        dark_l = extraction.to_oklab(extraction.hex_to_rgb(dark["accent"]["hex"]))[0]
+        light_l = extraction.to_oklab(extraction.hex_to_rgb(light["accent"]["hex"]))[0]
+        self.assertEqual(dark["accent"]["tier"], 0)
+        self.assertEqual(light["accent"]["tier"], 0)
+        self.assertGreater(dark_l, light_l)
+        self.assert_theme_accessible(dark)
+        self.assert_theme_accessible(light)
 
     def test_large_blue_region_outranks_tiny_orange(self):
         colors = [("#111111", 0.56), ("#F3EFE6", 0.03), ("#000000", 0.002),
@@ -207,7 +230,9 @@ class ThemeExtractionTests(unittest.TestCase):
             self.assert_theme_accessible(theme)
             self.assertEqual(theme, extraction.build_theme(pixels))
         gray = extraction.build_theme(fixtures[2])
-        self.assertEqual(gray["accent"]["hex"], extraction.DEFAULT_ACCENT)
+        self.assertEqual(gray["accent"]["tier"], 0)
+        self.assertLess(gray["accent"]["chroma"], 0.01)
+        self.assertNotEqual(gray["accent"]["hex"], "#3584E4")
         one_pixel = extraction.build_theme(fixtures[-1], {"force_scheme": "light"})
         self.assertEqual(one_pixel["default_scheme"], "light")
         with self.assertRaises(ValueError):
@@ -299,7 +324,10 @@ class ImageLoadingTests(unittest.TestCase):
                 self.assertEqual(theme["accent"]["tier"], 1)
             tiny = directory / "tiny-corner.png"
             self._write_nook_png(tiny, 512, 512, "tl", 0.0002)
-            self.assertEqual(extraction.extract_theme(tiny)["accent"]["hex"], extraction.DEFAULT_ACCENT)
+            fallback = extraction.extract_theme(tiny)
+            self.assertEqual(fallback["accent"]["tier"], 0)
+            self.assertLess(fallback["accent"]["chroma"], 0.01)
+            self.assertNotEqual(fallback["accent"]["hex"], "#3584E4")
 
     def test_transparent_png_tiny_real_wallpaper_and_8k(self):
         with tempfile.TemporaryDirectory() as directory:

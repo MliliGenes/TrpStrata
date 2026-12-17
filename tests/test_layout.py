@@ -25,7 +25,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_default_layout_and_offsets(self):
         entries = layout.load_layout()
-        self.assertEqual([item.component for item in entries], ["Clock", "Calendar", "System", "Cleaner", "Notes", "NowPlaying", "Logtime", "Launcher", "FileSearch", "QuickLinks", "Volume", "Brightness"])
+        self.assertEqual([item.component for item in entries], ["Clock", "Calendar", "System", "Cleaner", "Notes", "NowPlaying", "Logtime", "Launcher", "FileSearch", "QuickLinks", "Volume", "Brightness", "Visualizer"])
         self.assertEqual(layout.coordinates(entries[0], 1000, 800, 200, 100, 48), (400, 48))
         self.assertEqual(layout.coordinates(entries[1], 1000, 800, 200, 100), (768, 32))
         self.assertEqual(layout.coordinates(entries[4], 1000, 800, 200, 100), (768, 668))
@@ -124,6 +124,7 @@ class LayoutTests(unittest.TestCase):
             {"id": "quick-links", "component": "QuickLinks", "enabled": False},
             {"id": "volume", "component": "Volume", "enabled": False},
             {"id": "brightness", "component": "Brightness", "enabled": False},
+            {"id": "visualizer", "component": "Visualizer", "enabled": False},
         ]}
         Path(storage.LAYOUT).write_text(json.dumps(document))
         layout.ensure_layout()
@@ -134,7 +135,7 @@ class LayoutTests(unittest.TestCase):
         layout.set_enabled(launcher.id, True)
         layout.ensure_layout()
         self.assertTrue(layout.load_layout()[-1].enabled)
-        self.assertEqual(len(layout.load_layout()), 7)
+        self.assertEqual(len(layout.load_layout()), 8)
 
     def test_resize_hit_testing_covers_all_edges_and_corners(self):
         points = {"nw": (2, 2), "n": (100, 2), "ne": (198, 2), "w": (2, 60),
@@ -255,6 +256,18 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(upgraded["widgets"][:-1], document["widgets"])
         self.assertEqual(upgraded["widgets"][-1]["component"], "QuickLinks")
         self.assertFalse(upgraded["widgets"][-1]["enabled"])
+
+    def test_visualizer_upgrade_keeps_custom_placements_and_starts_disabled(self):
+        document = json.loads(Path(storage.LAYOUT).read_text())
+        document["widgets"] = [item for item in document["widgets"] if item["component"] != "Visualizer"]
+        document["widgets"][0]["x"] = 234
+        Path(storage.LAYOUT).write_text(json.dumps(document))
+        layout.ensure_layout()
+        upgraded = json.loads(Path(storage.LAYOUT).read_text())
+        self.assertEqual(upgraded["widgets"][:-1], document["widgets"])
+        visualizer = layout.load_layout()[-1]
+        self.assertEqual((visualizer.component, visualizer.enabled), ("Visualizer", False))
+        self.assertEqual(layout.widget_title(visualizer), "Music visualizer")
 
     def test_custom_component_hot_reload_and_bad_edit_keeps_previous_function(self):
         path = Path(storage.CUSTOM_WIDGETS) / "greeting.py"

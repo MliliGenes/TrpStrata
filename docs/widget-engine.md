@@ -137,8 +137,9 @@ or a same-name legacy `.py` component. Legacy Python files do not override built
 ```
 
 Supported components: `Box` (a column), `Column`, `Row`, `Grid`, `Text`, `Image`,
-`Icon`, `Button`, `Progress`, `Ring`, `Search`, and `Slider`. Their ordinary props
-match the Python component API, including `class_name`, `visible`, and `key`.
+`Icon`, `Button`, `Progress`, `Ring`, `Search`, `Slider`, and `Spectrum`. Their ordinary
+props match the Python component API, including `class_name`, `visible`, and `key`.
+`Spectrum` takes 1–64 `values` between 0 and 1 and renders them as theme-coloured bars.
 For icon buttons, use `Button` with `icon` and an accessible `text`/`tooltip`.
 
 Bindings resolve paths within `state`, `props`, and, inside repeats, `item` and

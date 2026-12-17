@@ -33,6 +33,7 @@
   font-size: 18px;
   font-weight: 600;
 }
+#ws-desktop-widgets .nook-visualizer-spectrum { color: @style_accent; }
 #ws-desktop-widgets .desktop-widget label.nook-eyebrow,
 #ws-desktop-widgets .desktop-widget label.nook-copy,
 #ws-desktop-widgets .desktop-widget label.nook-status,

@@ -11,6 +11,7 @@ PACKAGES = {
     "Logtime": ("logtime", "logtime"), "FileSearch": ("file_search", "file-search"),
     "Launcher": ("launcher", "launcher"), "QuickLinks": ("quick_links", "quick-links"),
     "Volume": ("volume", "volume"), "Brightness": ("brightness", "brightness"),
+    "Visualizer": ("visualizer", "visualizer"),
 }
 
 

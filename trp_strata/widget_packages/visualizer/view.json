@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "view": {
+    "type": "Column",
+    "class_name": "gap-2 nook-visualizer",
+    "children": [
+      {"type": "Text", "text": "AUDIO SPECTRUM", "class_name": "nook-heading", "key": "heading"},
+      {"type": "Spectrum", "values": {"$bind": "state.bars"}, "class_name": "nook-visualizer-spectrum", "key": "spectrum"},
+      {"type": "Text", "text": {"$bind": "state.status"}, "class_name": "nook-status", "key": "status"}
+    ]
+  }
+}

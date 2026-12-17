@@ -7,7 +7,7 @@ from .widget_styles import validate as validate_style
 from .widget_utilities import utility_style
 
 COMPONENTS = {name: getattr(components, name) for name in (
-    "Box", "Column", "Row", "Grid", "Text", "Image", "Icon", "Button", "Progress", "Ring", "Search", "Slider")}
+    "Box", "Column", "Row", "Grid", "Text", "Image", "Icon", "Button", "Progress", "Ring", "Search", "Slider", "Spectrum")}
 CONTAINERS = {"Box", "Column", "Row", "Grid", "Ring"}
 EVENTS = {"Button": {"click": "on_click"}, "Search": {"change": "on_change", "submit": "on_submit"},
           "Slider": {"change": "on_change"}}

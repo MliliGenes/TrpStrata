@@ -7,6 +7,7 @@ State lives in ~/.config/trpstrata:
     theme.css        the generated GTK colours, imported by ~/.config/gtk-{3,4}.0/gtk.css
 """
 import contextlib
+import copy
 import fcntl
 import hashlib
 import json
@@ -25,11 +26,11 @@ prepare_environment()
 
 from gi.repository import Gio, GLib
 
-from . import palette, system_theme
+from . import palette, session, system_theme
 
 # Re-export the existing core API while preferences and storage stay usable without GTK.
 from .storage import (HOME, CONFIG_DIR, CACHE_DIR, CONFIG, STATE, ORIGINALS, THEME_CSS,
-                      APP_CSS, WIDGETS_CSS, HOOKS, LOCK, HELPER_LOCK, AWAKE, BUILT_IN,
+                      APPLY_JOURNAL, APP_CSS, WIDGETS_CSS, HOOKS, LOCK, HELPER_LOCK, AWAKE, BUILT_IN,
                       read_json as _read_json, write as _write, locked)
 from .settings import DEFAULT_CONFIG, load_config, save_config, is_light_hour
 from .media import IMAGE_EXT, VIDEO_EXT, is_video, is_wallpaper, wallpapers
@@ -64,6 +65,15 @@ def load_state():
 
 def _save_state(state):
     _write(STATE, json.dumps(state, indent=2) + "\n")
+
+
+def _remove_apply_journal():
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(APPLY_JOURNAL)
+
+
+def _write_apply_journal(previous):
+    _write(APPLY_JOURNAL, json.dumps({"previous": previous, "started": time.time()}, indent=2) + "\n")
 
 
 def helper_running():
@@ -102,6 +112,8 @@ def keep_awake(minutes):
 
 
 def start_helper():
+    if not session.supports_desktop_layer():
+        return
     if not helper_running():
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         # by its full path, so install.sh can tell this install's helper from any other
@@ -223,21 +235,37 @@ def set_wallpaper(path):
     still = still_of(path)
     if still is None:
         raise ValueError("couldn't read a frame from this video (install FFmpeg or VLC)")
-    pal = palette.from_image(still)
+    config = load_config()
+    extraction_options = palette.extraction_options(config)
+    pal = palette.from_image(still, extraction_options)
+    for colours in pal.values():
+        palette.validate(colours)
+    candidate = {"wallpaper": path, "still": still, "palette": pal,
+                 "palette_version": palette.EXTRACTION_VERSION,
+                 "palette_options": extraction_options, "changed": time.time()}
     with locked():
+        _recover_apply_locked()
+        previous = load_state()
         _save_originals()
+        _write_apply_journal(previous)
         # GNOME only accepts image URIs.  Videos therefore use their cached
         # poster frame natively; desktop.py optionally plays the source video
         # in the old X11 window while the session is visible.
-        shell_loaded = NativeWallpaper().apply_image(still)
-        if shell_loaded is not True:
-            logging.getLogger(__name__).warning(
-                "Native wallpaper profile was installed but GNOME Shell has not loaded it; "
-                "a normal logout/login may be required once."
-            )
-        _save_state({"wallpaper": path, "still": still, "palette": pal,
-                     "palette_version": palette.EXTRACTION_VERSION, "changed": time.time()})
-    apply_theme()
+        try:
+            shell_loaded = NativeWallpaper().apply_image(still)
+            if shell_loaded is not True:
+                logging.getLogger(__name__).warning(
+                    "Native wallpaper profile was installed but GNOME Shell has not loaded it; "
+                    "a normal logout/login may be required once."
+                )
+            _apply_theme_locked(candidate, config)
+        except Exception:
+            try:
+                _rollback_apply_locked(previous)
+            except Exception:
+                logging.getLogger(__name__).exception("Could not restore the previous wallpaper/theme")
+            raise
+        _remove_apply_journal()
     return {"native_wallpaper_pending_login": shell_loaded is not True}
 
 
@@ -383,7 +411,7 @@ def _terminal_profile(p):
         "background-color": f"'{p['paper']}'", "foreground-color": f"'{p['ink']}'",
         "bold-color-same-as-fg": "true", "palette": str(p["ansi"]),
         "cursor-colors-set": "true", "cursor-background-color": f"'{p['accent']}'",
-        "cursor-foreground-color": f"'{p['paper']}'",
+        "cursor-foreground-color": f"'{p['on_accent']}'",
         "highlight-colors-set": "true", "highlight-background-color": f"'{p['accent']}'",
         "highlight-foreground-color": f"'{p['on_accent']}'",
     }.items():
@@ -415,49 +443,104 @@ def _lock_screen(still):
     NativeWallpaper().refresh_lock_screen()
 
 
-def _refresh_palette(state):
+def _refresh_palette(state, config=None):
     """Upgrade cached extraction once; missing or unreadable sources keep their last colours."""
-    if state.get("palette_version") != palette.EXTRACTION_VERSION and os.path.isfile(state.get("still") or ""):
+    options = palette.extraction_options(config) if config is not None else None
+    needs_refresh = state.get("palette_version") != palette.EXTRACTION_VERSION
+    if config is not None and state.get("palette_options") != options:
+        needs_refresh = True
+    if needs_refresh and os.path.isfile(state.get("still") or ""):
         try:
-            state["palette"] = palette.from_image(state["still"])
+            refreshed = (palette.from_image(state["still"], options)
+                         if options is not None else palette.from_image(state["still"]))
+            for colours in refreshed.values():
+                palette.validate(colours)
+            state["palette"] = refreshed
             state["palette_version"] = palette.EXTRACTION_VERSION
+            if options is not None:
+                state["palette_options"] = options
         except (OSError, ValueError, GLib.Error) as error:
             logging.getLogger(__name__).warning("Cannot refresh wallpaper colours; keeping previous palette: %s", error)
+
+
+def _apply_theme_locked(state, config, refresh=True):
+    """Apply a validated state while the caller owns the storage lock."""
+    if "palette" not in state:
+        return False
+    if refresh:
+        _refresh_palette(state, config)
+    mode = effective_mode(config)
+    dark = mode == "dark"
+    p = state["palette"][mode]
+    palette.validate(p)
+
+    _write(THEME_CSS, palette.gtk_css(p, dark, config["glass"]))
+    _write_themes(dark, p)
+    _apply_system_theme(p)
+    # GTK 3 apps take the colours from the theme, live. libadwaita apps ignore themes and only
+    # read gtk-4.0/gtk.css when they start, so it imports the colours too (the trpStrata
+    # window reloads it itself). A gtk-3.0 import would pin GTK 3 apps to their start-up colours.
+    _remove_import(os.path.join(HOME, ".config", "gtk-3.0", "gtk.css"))
+    _add_import(os.path.join(HOME, ".config", "gtk-4.0", "gtk.css"))
+
+    _set("org.gnome.desktop.interface", "color-scheme", GLib.Variant("s", "prefer-dark" if dark else "default"))
+    _switch_theme()
+    _set("org.gnome.desktop.background", "primary-color", GLib.Variant("s", p["paper"]))
+    if config["terminal"] and shutil.which("dconf"):
+        _terminal_profile(p)
+    if config["lock_screen"] and state.get("still"):
+        _lock_screen(state["still"])
+    Gio.Settings.sync()
+
+    state["mode"] = mode
+    _save_state(state)
+    _run_hooks(p, mode)
+    return True
+
+
+def _rollback_apply_locked(previous):
+    """Restore the last good state after a failed or interrupted apply."""
+    if not isinstance(previous, dict):
+        raise ValueError("apply journal has no previous state")
+    if previous.get("palette"):
+        still = previous.get("still")
+        if still and os.path.isfile(still):
+            NativeWallpaper().apply_image(still)
+        _apply_theme_locked(previous, load_config(), refresh=False)
+    else:
+        _save_state(previous)
+    _remove_apply_journal()
+
+
+def _recover_apply_locked():
+    journal = _read_json(APPLY_JOURNAL, {})
+    if not journal:
+        return
+    try:
+        _rollback_apply_locked(journal.get("previous"))
+    except Exception as error:
+        raise ValueError("an interrupted theme change could not be restored; run 'trpstrata restore'") from error
 
 
 def apply_theme():
     """Recolour the session from the current wallpaper, in the current light/dark mode."""
     with locked():
+        _recover_apply_locked()
         state, config = load_state(), load_config()
         if "palette" not in state:
             return
-        _refresh_palette(state)
-        mode = effective_mode(config)
-        dark = mode == "dark"
-        p = state["palette"][mode]
+        previous = copy.deepcopy(state)
         _save_originals()
-
-        _write(THEME_CSS, palette.gtk_css(p, dark, config["glass"]))
-        _write_themes(dark, p)
-        _apply_system_theme(p)
-        # GTK 3 apps take the colours from the theme, live. libadwaita apps ignore themes and only
-        # read gtk-4.0/gtk.css when they start, so it imports the colours too (the trpStrata
-        # window reloads it itself). A gtk-3.0 import would pin GTK 3 apps to their start-up colours.
-        _remove_import(os.path.join(HOME, ".config", "gtk-3.0", "gtk.css"))
-        _add_import(os.path.join(HOME, ".config", "gtk-4.0", "gtk.css"))
-
-        _set("org.gnome.desktop.interface", "color-scheme", GLib.Variant("s", "prefer-dark" if dark else "default"))
-        _switch_theme()
-        _set("org.gnome.desktop.background", "primary-color", GLib.Variant("s", p["paper"]))
-        if config["terminal"] and shutil.which("dconf"):
-            _terminal_profile(p)
-        if config["lock_screen"] and state.get("still"):
-            _lock_screen(state["still"])
-        Gio.Settings.sync()
-
-        state["mode"] = mode
-        _save_state(state)
-        _run_hooks(p, mode)
+        _write_apply_journal(state)
+        try:
+            _apply_theme_locked(state, config)
+        except Exception:
+            try:
+                _rollback_apply_locked(previous)
+            except Exception:
+                logging.getLogger(__name__).exception("Could not restore the previous theme after apply failure")
+            raise
+        _remove_apply_journal()
 
 
 def _run_hooks(p, mode):
@@ -501,6 +584,7 @@ def restore():
             os.remove(uid_file)
         for version in ("gtk-3.0", "gtk-4.0"):
             _remove_import(os.path.join(HOME, ".config", version, "gtk.css"))
+        _remove_apply_journal()
         with contextlib.suppress(FileNotFoundError):
             os.remove(THEME_CSS)
         theme = Gio.Settings.new("org.gnome.desktop.interface").get_string("gtk-theme")

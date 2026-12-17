@@ -17,7 +17,9 @@ import random
 import struct
 
 
-DEFAULT_ACCENT = "#3584E4"
+# Last-resort neutral for an empty sample set; normal fallbacks are derived from
+# the wallpaper's dominant tone in _neutral_fallback_accent().
+DEFAULT_ACCENT = "#808080"
 MAX_SIDE = 128
 CHROMA_SIDE = 512
 QUANTIZED_COLORS = 128
@@ -28,6 +30,8 @@ TIER_ONE_CHROMA = 0.12
 TIER_ONE_MIN_SHARE = 0.0005
 TONES = (0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100)
 THEME_CACHE_SIZE = 24
+THEME_VERSION = 3
+TERMINAL_CONTRAST = 4.5
 _THEME_CACHE = OrderedDict()
 
 
@@ -957,6 +961,175 @@ def _anchored_scheme(mode, surfaces, foreground, muted_foreground, accent_seed,
     return colors
 
 
+def _contrast_safe_color(hue, chroma, background, preferred_lightness,
+                         minimum=TERMINAL_CONTRAST):
+    """Return the closest hue-preserving colour that meets ``minimum`` contrast.
+
+    ``_safe_color`` is intentionally optimized for the common 4.5:1 text case.
+    Terminal palettes need a second, defensive pass because every one of their
+    sixteen slots is a foreground colour, including the traditionally dark
+    ``black`` slot on a dark background.  The bounded search also checks the
+    actual encoded hex values, after gamut mapping and rounding.
+    """
+    preferred_lightness = max(0.01, min(0.99, float(preferred_lightness)))
+    preferred = oklch_to_hex(preferred_lightness, chroma, hue)
+    if contrast(preferred, background) >= minimum:
+        return preferred
+
+    # Keep the fast path used by all existing role generation, then verify it
+    # against the requested threshold.  This preserves stable colours when a
+    # role already passes while making the terminal path harder to regress.
+    candidate = _safe_color(hue, chroma, background,
+                            preferred_lightness >= 0.5, preferred_lightness)
+    if contrast(candidate, background) >= minimum:
+        return candidate
+
+    # Search progressively less saturated ramps.  At each level choose the
+    # nearest passing tone, with stronger contrast as a deterministic tie-break.
+    choices = []
+    for chroma_scale in (1.0, 0.8, 0.6, 0.35, 0.0):
+        current_chroma = max(0.0, chroma * chroma_scale)
+        for step in range(1, 100):
+            lightness = step / 100
+            colour = oklch_to_hex(lightness, current_chroma, hue)
+            ratio = contrast(colour, background)
+            if ratio >= minimum:
+                choices.append((abs(lightness - preferred_lightness),
+                                -ratio, chroma_scale, lightness, colour))
+        if choices:
+            break
+    if choices:
+        return min(choices)[4]
+
+    # Black or white always provides the most useful last resort for a normal
+    # sRGB background.  Keep the fallback explicit for malformed/custom input.
+    return max(("#111111", "#FFFFFF", "#000000"),
+               key=lambda colour: contrast(colour, background))
+
+
+def _lch_from_hex(colour):
+    return _lab_to_lch(to_oklab(hex_to_rgb(colour)))
+
+
+def _terminal_harmonized_hue(base, accent_hue, limit=12.0):
+    """Move a standard terminal hue slightly toward the wallpaper accent."""
+    delta = (accent_hue - base + 180) % 360 - 180
+    return (base + max(-limit, min(limit, delta))) % 360
+
+
+def build_terminal_palette(scheme, mode="dark"):
+    """Build a readable, wallpaper-harmonized 16-colour terminal palette.
+
+    Terminal colours are deliberately generated separately from GTK roles.  A
+    surface or a filled control can be attractive in a widget while being an
+    unusable terminal foreground.  Every returned slot is checked against the
+    scheme's terminal background at ``TERMINAL_CONTRAST`` after conversion to
+    hex, including black/bright-black and white/bright-white.
+    """
+    if mode not in ("light", "dark"):
+        raise ValueError("mode must be light or dark")
+    background = scheme.get("window_bg_color", scheme.get("paper"))
+    if not background:
+        raise ValueError("scheme needs a window_bg_color or paper background")
+    dark = mode == "dark"
+    _accent_light, accent_chroma, accent_hue = _lch_from_hex(
+        scheme.get("accent_color", scheme.get("accent_text",
+                                            scheme.get("accent_bg_color",
+                                                       scheme.get("accent", "#808080")))))
+
+    def role_seed(name, fallback_hue):
+        colour = scheme.get(name + "_color")
+        if colour:
+            light, chroma, hue = _lch_from_hex(colour)
+            return hue, max(0.06, min(0.24, chroma * 1.05))
+        return fallback_hue, max(0.08, min(0.22, accent_chroma * 1.05))
+
+    # Semantic hues keep their familiar meanings.  The wallpaper accent gives
+    # the standard blue/magenta/cyan families a restrained, perceptual tint
+    # without turning (for example) a red error into an arbitrary accent hue.
+    red_hue, red_chroma = role_seed("destructive", 2.0)
+    green_hue, green_chroma = role_seed("success", 142.0)
+    yellow_hue, yellow_chroma = role_seed("warning", 82.0)
+    blue_hue = _terminal_harmonized_hue(250.0, accent_hue)
+    magenta_hue = _terminal_harmonized_hue(315.0, accent_hue)
+    cyan_hue = _terminal_harmonized_hue(195.0, accent_hue)
+    default_chroma = max(0.08, min(0.22, accent_chroma * 1.05 + 0.025))
+
+    def neutral(lightness):
+        return _contrast_safe_color(0.0, 0.0, background, lightness)
+
+    def colour(hue, chroma, lightness):
+        return _contrast_safe_color(hue, chroma, background, lightness)
+
+    # In a light terminal, even "bright white" has to become a readable dark
+    # neutral.  The slots remain ordered from darker to lighter within the
+    # available contrast-safe range, rather than silently becoming white text
+    # on a white background.
+    if dark:
+        black, bright_black = neutral(0.54), neutral(0.68)
+        white, bright_white = neutral(0.82), neutral(0.95)
+        normal_lightness, bright_lightness = 0.62, 0.79
+    else:
+        black, bright_black = neutral(0.10), neutral(0.25)
+        white, bright_white = neutral(0.34), neutral(0.42)
+        normal_lightness, bright_lightness = 0.30, 0.40
+
+    normal = (
+        colour(red_hue, red_chroma, normal_lightness),
+        colour(green_hue, green_chroma, normal_lightness),
+        colour(yellow_hue, yellow_chroma, normal_lightness),
+        colour(blue_hue, default_chroma, normal_lightness),
+        colour(magenta_hue, default_chroma, normal_lightness),
+        colour(cyan_hue, default_chroma, normal_lightness),
+    )
+    bright = (
+        colour(red_hue, min(0.26, red_chroma * 1.08), bright_lightness),
+        colour(green_hue, min(0.26, green_chroma * 1.08), bright_lightness),
+        colour(yellow_hue, min(0.26, yellow_chroma * 1.08), bright_lightness),
+        colour(blue_hue, min(0.26, default_chroma * 1.08), bright_lightness),
+        colour(magenta_hue, min(0.26, default_chroma * 1.08), bright_lightness),
+        colour(cyan_hue, min(0.26, default_chroma * 1.08), bright_lightness),
+    )
+    result = [black, *normal, white, bright_black, *bright, bright_white]
+
+    # A final invariant check protects callers that provide unusual custom
+    # schemes and documents the contract of this function in executable form.
+    for index, colour_value in enumerate(result):
+        if contrast(colour_value, background) < TERMINAL_CONTRAST:
+            light, chroma, hue = _lch_from_hex(colour_value)
+            result[index] = _contrast_safe_color(
+                hue, chroma, background, light)
+    return result
+
+
+def _validate_scheme_contrast(colors):
+    """Repair text roles after all surface colours have been generated."""
+    pairs = [
+        ("window_fg_color", "window_bg_color"),
+        ("view_fg_color", "view_bg_color"),
+        ("headerbar_fg_color", "headerbar_bg_color"),
+        ("card_fg_color", "card_bg_color"),
+        ("popover_fg_color", "popover_bg_color"),
+        ("dialog_fg_color", "dialog_bg_color"),
+        ("sidebar_fg_color", "sidebar_bg_color"),
+        ("muted_fg_color", "window_bg_color"),
+        ("accent_color", "window_bg_color"),
+        ("accent_fg_color", "accent_bg_color"),
+    ]
+    for name in ("destructive", "success", "warning", "error"):
+        pairs.extend(((name + "_color", "window_bg_color"),
+                      (name + "_fg_color", name + "_bg_color")))
+    repairs = 0
+    for foreground, background in pairs:
+        if contrast(colors[foreground], colors[background]) >= TERMINAL_CONTRAST:
+            continue
+        light, chroma, hue = _lch_from_hex(colors[foreground])
+        colors[foreground] = _contrast_safe_color(
+            hue, chroma, colors[background], light)
+        repairs += 1
+    return repairs
+
+
 def _validated_options(options=None):
     options = dict(options or {})
     variant = options.get("variant", "tonal")
@@ -987,6 +1160,18 @@ def _best_neutral(clusters, brightest=False, minimum_share=0.003):
         return None
     return max(candidates, key=lambda cluster: cluster["lightness"]) if brightest else \
         min(candidates, key=lambda cluster: cluster["lightness"])
+
+
+def _neutral_fallback_accent(clusters):
+    """Choose a restrained gray accent that contrasts with the dominant wallpaper tone."""
+    if not clusters:
+        return DEFAULT_ACCENT
+    neutrals = [cluster for cluster in clusters if cluster["chroma"] < 0.03]
+    dominant = max(neutrals or clusters, key=lambda cluster: cluster["population"])
+    # Dark wallpapers get a lighter gray accent and light wallpapers a darker one.
+    # Keep it away from pure white/black so it remains a useful control fill.
+    lightness = max(0.30, min(0.80, 0.80 - 0.50 * dominant["lightness"]))
+    return oklch_to_hex(lightness, 0.0, 0.0)
 
 
 def _make_surface_set(dark_base, light_base, clusters, variant):
@@ -1050,16 +1235,28 @@ def build_theme(pixels, options=None, chroma_pixels=None):
             accent_tier = chosen["tier"]
             accent_share = chosen["share"]
         else:
-            accent_seed = DEFAULT_ACCENT
+            accent_seed = _neutral_fallback_accent(neutral_clusters)
             accent_tier = 0
             accent_share = 0.0
     accent_lab = to_oklab(hex_to_rgb(accent_seed))
     accent_light, accent_chroma, accent_hue = _lab_to_lch(accent_lab)
     ramp_chroma = _variant_chroma(accent_chroma, options["variant"], options["vibrance"])
     accent_info = {"hue": accent_hue, "chroma": ramp_chroma}
+    # Keep the balanced/default seed byte-for-byte compatible with existing
+    # themes. Subtle and vibrant modes deliberately change the applied accent
+    # chroma at the same lightness and hue, so the user-facing control affects
+    # the actual buttons/highlights as well as the tonal ramps.
+    scheme_accent = accent_seed
+    if options["variant"] != "tonal" or options["vibrance"] != 1.0:
+        lightness = accent_light
+        if options["variant"] == "vibrant":
+            # Highly saturated sRGB seeds can already sit on the gamut edge;
+            # increasing chroma alone would round back to the same hex value.
+            lightness = min(0.96, lightness + 0.04 * options["vibrance"])
+        scheme_accent = oklch_to_hex(lightness, ramp_chroma, accent_hue)
     accent = {"hex": accent_seed, "tier": accent_tier,
               "hue": round(accent_hue, 3), "chroma": round(accent_chroma, 5),
-              "share": round(accent_share, 7),
+              "share": round(accent_share, 7), "applied_hex": scheme_accent,
               "tonal_ramp": _ramp(accent_hue, ramp_chroma, options["variant"])}
 
     # Only real hue-separated chroma candidates may become secondary or tertiary.
@@ -1115,10 +1312,16 @@ def build_theme(pixels, options=None, chroma_pixels=None):
         light_muted = _choose_fg(light_base, light_fg, "#111111")
     semantic_hues = _semantic_hues(accent_hue)
     dark_scheme = _anchored_scheme("dark", dark_surfaces, dark_fg, dark_muted,
-                                    accent_seed, accent_hue, accent_chroma, semantic_hues)
+                                    scheme_accent, accent_hue, ramp_chroma, semantic_hues)
     light_scheme = _anchored_scheme("light", light_surfaces, light_fg, light_muted,
-                                     accent_seed, accent_hue, accent_chroma, semantic_hues)
+                                     scheme_accent, accent_hue, ramp_chroma, semantic_hues)
+    scheme_repairs = {
+        "dark": _validate_scheme_contrast(dark_scheme),
+        "light": _validate_scheme_contrast(light_scheme),
+    }
     schemes = {"light": light_scheme, "dark": dark_scheme}
+    terminal = {mode: build_terminal_palette(colors, mode)
+                for mode, colors in schemes.items()}
 
     median_luminance = _weighted_median([(lum, weight) for _lab, weight, lum in samples])
     default_scheme = "dark" if median_luminance < 0.42 else "light"
@@ -1155,20 +1358,22 @@ def build_theme(pixels, options=None, chroma_pixels=None):
     neutral_hue = _lab_to_lch(to_oklab(hex_to_rgb(dark_base)))[2]
     neutral_ramp = _ramp(neutral_hue, 0.012, options["variant"])
     neutral_variant_ramp = _ramp(neutral_hue, 0.025, options["variant"])
-    flat = [accent_seed,
+    flat = [schemes[default_scheme]["accent_bg_color"],
             secondary["hex"] if secondary else dark_surfaces["card"],
             tertiary["hex"] if tertiary else dark_surfaces["hover"],
             schemes[default_scheme]["window_bg_color"],
             schemes[default_scheme]["window_fg_color"]]
-    return {"version": 2, "default_scheme": default_scheme,
+    return {"version": THEME_VERSION, "default_scheme": default_scheme,
             "options": options,
             "accent": accent, "secondary": secondary, "tertiary": tertiary,
             "neutral": {"tonal_ramp": neutral_ramp},
             "neutral_variant": {"tonal_ramp": neutral_variant_ramp},
             "palette": swatches,
             "schemes": schemes,
+            "terminal": terminal,
             "flat_palette": flat,
             "analysis": {"median_luminance": round(median_luminance, 6),
+                         "scheme_repairs": scheme_repairs,
                          "grayscale_fallback": chosen is None and options["accent_override"] is None,
                          "accent_candidate": chosen,
                          "neutral_clusters": [{"hex": _cluster_hex(c),
@@ -1189,7 +1394,8 @@ def extract_theme(path, options=None):
     with open(path, "rb") as image_file:
         for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
             digest.update(chunk)
-    key = digest.hexdigest(), json.dumps(normalized, sort_keys=True, separators=(",", ":"))
+    key = (THEME_VERSION, digest.hexdigest(),
+           json.dumps(normalized, sort_keys=True, separators=(",", ":")))
     if key in _THEME_CACHE:
         _THEME_CACHE.move_to_end(key)
         return copy.deepcopy(_THEME_CACHE[key])

@@ -7,25 +7,27 @@ directory. See [Widget engine](widget-engine.md) for copying packages, exporting
 grid layouts, structured styles, state bindings, and event handlers. Existing
 custom Python components and GTK CSS remain supported.
 
-Built-in views ship with four visual styles: **Nook** (pixel), **Nothing OS-inspired**
-(monochrome modules), **Google Material** (tonal and rounded), and **Apple**
-(HIG-inspired). Choose one in **Widgets → Widget style**. The selection applies
-to all desktop widgets and updates live; Nook remains the default. Nothing OS-inspired uses
-its monochrome light/dark palettes and red signal accent. Google and Apple styles
-keep trpStrata's wallpaper-derived colors. Custom views can still use predefined
+Built-in views ship with five visual styles: **Nook** (pixel), **Nothing OS-inspired**
+(monochrome modules), **Google Material** (tonal and rounded), **Apple**
+(HIG-inspired), and **Transparent** (wallpaper-first, with no filled widget surfaces).
+Choose one in **Widgets → Widget style**. The selection applies to all desktop widgets
+and updates live; Nook remains the default. Nothing OS-inspired uses its monochrome
+light/dark palettes and red signal accent. Google and Apple styles keep trpStrata's
+wallpaper-derived colors. Transparent follows the active theme's text colors while
+leaving cards and controls see-through. Custom views can still use predefined
 layout and style classes in the [utility class guide](widget-utilities.md).
 
 The same preference is available in the TUI and CLI:
 
 ```sh
-trpstrata config set widget_style nothing  # nook, nothing, google, or apple
+trpstrata config set widget_style transparent  # nook, nothing, google, apple, or transparent
 ```
 
 The desktop is one transparent GTK layout. Its cards share a stylesheet, but each has
 its own component, position, width, height, text scale, props and on/off switch. The built-in cards are
 **Clock**, **Calendar**, **System stats** (actual CPU, memory and disk usage), **Notes**,
 **Logtime**, **Cleaner**, **Now playing**, **Launcher**, **File search**, **Quick links**,
-**Volume** and **Brightness**.
+**Volume**, **Brightness** and **Music visualizer**.
 
 The Launcher remains a horizontal icon dock: app names stay available to accessibility
 and tooltips, while search and page controls share the dock row.
@@ -148,8 +150,8 @@ For example, this layout contains two independently controlled cards:
 
 Each `id` must be unique. The available built-in component names are `Clock`, `Calendar`,
 `System`, `Notes`, `Logtime`, `Cleaner`, `NowPlaying`, `Launcher`, `FileSearch`,
-`QuickLinks`, `Volume` and `Brightness`. Custom component names refer to Python filenames in your `widgets/`
-folder, without `.py`.
+`QuickLinks`, `Volume`, `Brightness` and `Visualizer`. Custom component names refer to Python
+filenames in your `widgets/` folder, without `.py`.
 
 Anchors combine `top`, `center` or `bottom` with `left`, `center` or `right`, for example
 `top-left`, `center-center`, or `bottom-right`. Offsets point inward from an edge; centred
@@ -215,6 +217,20 @@ Then use the GUI/TUI switch or `trpstrata layout enable now-playing`. Its view u
 predefined utilities for typography, artwork sizing and control states; copy it with
 `trpstrata widget copy NowPlaying my_player` to customize those classes. It uses the
 usual shared palette, arrange mode and button input handling.
+
+## Music visualizer
+
+The optional `Visualizer` widget displays 24 live, log-spaced bars from the system's
+default audio output. It captures the PulseAudio monitor source, so it works with
+PulseAudio and PipeWire's PulseAudio service; it does not need a particular music player.
+Enable it in the GUI's **Desktop widgets** group or TUI's **Widgets** panel, then play
+audio. If `parec` is unavailable, install `pulseaudio-utils`; the widget reports the
+missing capture support rather than blocking the desktop. It is disabled by default
+and is added disabled to existing nonempty layouts without moving other cards.
+
+```sh
+trpstrata layout enable visualizer
+```
 
 ## Logtime
 

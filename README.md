@@ -7,7 +7,7 @@ Pick a wallpaper and your whole desktop takes its colours.
 - **Wallpapers:** pictures or looping videos, chosen from a folder of yours, with an optional new one every few hours.
 - **Colours:** apps, GNOME Terminal and the lock screen are recoloured to match, in light, dark, or auto (light by day, dark at night).
 - **One click back:** *Restore original look* puts every setting back the way it was.
-- **Desktop widgets:** independently controlled clock, calendar, system and notes cards, with drag/resize, four selectable styles and live CSS.
+- **Desktop widgets:** independently controlled clock, calendar, system, notes and music visualizer cards, with drag/resize, five selectable styles and live CSS.
 - **Spotlight-style search:** open apps, files and folders from a global shortcut, with fuzzy matching and background indexing.
 - **Terminal control:** inspect and change preferences with `trpstrata config`.
 
@@ -167,8 +167,16 @@ You can also toggle the panel from a terminal with `trpstrata search`. To add it
 Wallpaper colours are grouped perceptually in OKLab, so similar shades contribute
 together and tiny colour specks do not dominate the accent. Muted wallpapers retain
 softer accents, transparent pixels are filtered out, and generated light/dark text
-colours are checked against their theme surfaces. Run `trpstrata apply` to refresh
+and terminal colours are checked against their theme surfaces (including black
+on dark terminals). Run `trpstrata apply` to refresh
 an existing cached palette after upgrading; no wallpaper reselection is needed.
+Wallpaper changes are journaled while they apply, so a failed or interrupted
+change can restore the last working wallpaper and theme on the next apply.
+In the graphical control panel's **Appearance** page, **Colour character** selects
+subtle, balanced or vibrant extraction. The wallpaper palette also offers sampled
+accent colours; choose **Auto** to return to the extractor's default. The same
+controls are available in the terminal panel and as `theme_variant` and
+`accent_override` configuration values.
 
 The full deterministic extractor API, tuning options, exporters and old-vs-new
 comparison tool are documented in [Wallpaper color themes](docs/color-extraction.md).
@@ -203,6 +211,10 @@ power service. Changes from GNOME or keyboard shortcuts are picked up automatica
 Volume uses `pactl` (PulseAudio or PipeWire's PulseAudio service), falling back to
 `wpctl` when pactl is absent. Brightness needs GNOME Settings Daemon and a supported
 backlight; unsupported displays show an explanation instead of an active slider.
+
+The optional **Music visualizer** listens to the default audio output through a
+PulseAudio-compatible server. It needs `parec` (`pulseaudio-utils`); PipeWire works
+when its PulseAudio service is enabled. Turn it on under **Desktop widgets**.
 
 ### Quick links
 
@@ -346,8 +358,10 @@ wallpaper playback and desktop integrations need the graphical session.
 
 ```
 trpstrata                  open the window
+trpstrata --version        print the installed version
 trpstrata tui              interactive terminal control panel
 trpstrata paths            show actual app, cache and configuration paths
+trpstrata doctor           check dependencies, state and desktop integration
 trpstrata set FILE         use a picture or video
 trpstrata next             a random different one from your folder
 trpstrata light|dark|auto  colour mode
@@ -365,6 +379,11 @@ trpstrata config reset [KEY]
 trpstrata status           configuration, wallpaper state and awake request as JSON
 ```
 
+`doctor` is safe to paste into a bug report; credentials, usernames and personal
+directory prefixes are not printed. `config list`, `config get` and `status` also
+mask private settings such as the optional lock-screen password; `status` masks
+personal directory prefixes as well.
+
 The installer creates `~/.local/bin/trpstrata`.
 Put `~/.local/bin` on your `PATH` if needed. Examples:
 
@@ -372,6 +391,8 @@ Put `~/.local/bin` on your `PATH` if needed. Examples:
 trpstrata config set folder ~/Pictures/Wallpapers
 trpstrata config set rotate_hours 0.5
 trpstrata config set glass true
+trpstrata config set theme_variant vibrant
+trpstrata config set accent_override '#D97706'  # or auto
 trpstrata config set light_from 8
 trpstrata config set dark_from 20
 trpstrata config set clock_format '%H:%M:%S'
@@ -379,8 +400,10 @@ trpstrata config set clock_top 48
 ```
 
 Configuration commands work without a graphical session; changes apply at the next
-helper startup. With a running desktop, commands apply immediately and the open
-control panel follows the saved preferences. `config path` prints the configuration path.
+desktop session. With a running X11 or Wayland desktop, supported changes apply
+immediately and the open control panel follows the saved preferences. On Wayland,
+wallpapers, themes and terminal colours remain live while widgets and video playback
+are intentionally disabled. `config path` prints the configuration path.
 Equal light/dark hours mean always dark; schedules can also cross midnight.
 
 For optional Bash/Zsh aliases (`wnext`, `wawake`, `wclock`), run:
@@ -519,5 +542,5 @@ Older GTK 3 apps (Files, Terminal…) take the colours through the
   Other libadwaita apps (Settings, Text Editor…) only read their colours when they start, so they change
   the next time you open them.
 
-- Native still wallpapers also work outside X11; desktop widgets and animated video playback remain X11 features.
+- Native still wallpapers, themes and terminal colours also work on Wayland; desktop widgets and animated video playback are detected and disabled there with a clear explanation instead of crashing.
 - Animated videos need VLC and use more memory than pictures (about 75–130 MB while playing); without VLC, their poster frame remains available natively.

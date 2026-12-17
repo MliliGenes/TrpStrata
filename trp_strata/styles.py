@@ -11,6 +11,7 @@ WIDGET_STYLES = (
     ("nothing", "Nothing OS-inspired · monochrome"),
     ("google", "Google Material"),
     ("apple", "Apple · HIG inspired"),
+    ("transparent", "Transparent · wallpaper-first"),
 )
 
 # These light/dark values mirror nothing-os-design-system.json's widget tokens.

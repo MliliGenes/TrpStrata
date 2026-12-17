@@ -30,7 +30,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
-from . import core, spotlight_shortcut  # noqa: E402
+from . import core, session, spotlight_shortcut  # noqa: E402
 from .awake import MouseMotion  # noqa: E402
 from .widget_runtime import DesktopWidgets  # noqa: E402
 
@@ -562,6 +562,10 @@ class Desktop:
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    if not session.supports_desktop_layer():
+        logging.getLogger(__name__).warning(
+            "Desktop widgets and video wallpapers are disabled outside an X11 session")
+        return 0
     if not Gtk.init_check()[0]:
         raise SystemExit("trpstrata: no GTK X11 display")
     lock = open(core.HELPER_LOCK, "a")

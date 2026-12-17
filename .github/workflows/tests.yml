@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  system-python:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            python3-cairo python3-gi \
+            gir1.2-adw-1 gir1.2-gtk-3.0 gir1.2-gtk-4.0 \
+            librsvg2-common
+
+      - name: Check shell scripts
+        run: bash -n bootstrap.sh install.sh uninstall.sh get.sh trpstrata
+
+      - name: Run tests with the supported interpreter
+        run: /usr/bin/python3 -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Smoke-test the isolated installer
+        run: /usr/bin/python3 -m unittest tests.test_install_script
+
+      - name: Compile Python sources
+        run: /usr/bin/python3 -m compileall -q trp_strata tools
